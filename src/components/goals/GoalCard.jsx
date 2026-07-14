@@ -29,7 +29,12 @@ export default function GoalCard({ goal, isOwner, halaqaName, showMenu, onEdit, 
     <div className="flex flex-col rounded-xl border border-border bg-surface p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate font-semibold">{goal.title}</h3>
+          <h3 className="truncate font-semibold">
+            {goal.title}
+            {goal.edited_at && (
+              <span className="ml-2 text-xs font-normal text-text-muted">edited</span>
+            )}
+          </h3>
           {goal.description && (
             <p className="truncate text-sm text-text-secondary">{goal.description}</p>
           )}

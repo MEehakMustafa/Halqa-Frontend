@@ -10,7 +10,27 @@ export async function getPost(id) {
   return data;
 }
 
+export async function updatePost(id, content) {
+  const { data } = await client.patch(`/posts/${id}`, { content });
+  return data;
+}
+
+export async function deletePost(id) {
+  const { data } = await client.delete(`/posts/${id}`);
+  return data;
+}
+
 export async function createComment(postId, content) {
   const { data } = await client.post(`/posts/${postId}/comments`, { content });
+  return data;
+}
+
+export async function updateComment(id, content) {
+  const { data } = await client.patch(`/comments/${id}`, { content });
+  return data;
+}
+
+export async function deleteComment(id) {
+  const { data } = await client.delete(`/comments/${id}`);
   return data;
 }

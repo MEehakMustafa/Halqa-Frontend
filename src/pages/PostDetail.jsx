@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Avatar from "../components/common/Avatar";
+import CardMenu from "../components/common/CardMenu";
+import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
 import CommentCard from "../components/posts/CommentCard";
 import CommentComposer from "../components/posts/CommentComposer";
 import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
+import LoadingSpinner from "../components/common/LoadingSpinner";
 import { SkeletonCard, SkeletonList } from "../components/common/Skeleton";
-import { getPost } from "../api/posts";
-import { getMyHalaqas } from "../api/halaqas";
+import { getPost, updatePost, deletePost, deleteComment } from "../api/posts";
+import { getHalaqa, getMyHalaqas } from "../api/halaqas";
 import { apiErrorMessage } from "../api/client";
 import { timeAgo } from "../utils/time";
+import { useAuthStore } from "../store/authStore";
 
 function BrowseButton() {
   return (
@@ -24,12 +28,27 @@ function BrowseButton() {
 
 export default function PostDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState(null);
   const [isMember, setIsMember] = useState(null);
+  const [halaqaCreatedBy, setHalaqaCreatedBy] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState(null);
+
+  // post editing
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState(null);
+
+  // delete confirm — { kind: "post" } or { kind: "comment", comment }
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -37,8 +56,9 @@ export default function PostDetail() {
         const p = await getPost(id);
         setPost(p);
         setComments(p.comments); // oldest first from the API
-        const mine = await getMyHalaqas(1, 50);
+        const [mine, halaqa] = await Promise.all([getMyHalaqas(1, 50), getHalaqa(p.halaqa_id)]);
         setIsMember(mine.some((h) => h.id === p.halaqa_id));
+        setHalaqaCreatedBy(halaqa.created_by);
       } catch (err) {
         if (err.response?.status === 404) setNotFound(true);
         else if (err.response?.status === 403) setForbidden(true);
@@ -46,6 +66,50 @@ export default function PostDetail() {
       }
     })();
   }, [id]);
+
+  const isAuthor = user != null && post != null && post.author_id === user.id;
+  // the creator is the halaqa's admin (joins always get role="member")
+  const isAdmin = user != null && halaqaCreatedBy != null && halaqaCreatedBy === user.id;
+
+  function startEdit() {
+    setDraft(post.content);
+    setEditError(null);
+    setEditing(true);
+  }
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    setEditError(null);
+    try {
+      const updated = await updatePost(post.id, draft.trim());
+      setPost((p) => ({ ...p, ...updated }));
+      setEditing(false);
+    } catch (err) {
+      setEditError(apiErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      if (deleteTarget.kind === "post") {
+        await deletePost(post.id);
+        navigate(`/halaqas/${post.halaqa_id}`, { replace: true });
+        return;
+      }
+      await deleteComment(deleteTarget.comment.id);
+      setComments((cs) => cs.filter((c) => c.id !== deleteTarget.comment.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(apiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (notFound) {
     return (
@@ -103,12 +167,54 @@ export default function PostDetail() {
       <article className="rounded-xl border border-border bg-surface p-6">
         <header className="flex items-center gap-3">
           <Avatar name={post.author_name} size="md" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{post.author_name}</p>
-            <p className="text-xs text-text-muted">{timeAgo(post.created_at)}</p>
+            <p className="text-xs text-text-muted">
+              {timeAgo(post.created_at)}
+              {post.edited_at ? " · edited" : ""}
+            </p>
           </div>
+          <CardMenu
+            canEdit={isAuthor}
+            canDelete={isAuthor || isAdmin}
+            onEdit={startEdit}
+            onDelete={() => { setDeleteError(null); setDeleteTarget({ kind: "post" }); }}
+            label="Post options"
+          />
         </header>
-        <p className="mt-4 whitespace-pre-wrap break-words text-[15px]">{post.content}</p>
+
+        {editing ? (
+          <form onSubmit={handleSave} className="mt-4">
+            <textarea
+              rows={4}
+              className="input resize-none"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={5000}
+              autoFocus
+            />
+            <ErrorMessage message={editError} />
+            <div className="mt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="min-h-[36px] rounded-full border border-border px-4 text-sm text-text-secondary transition hover:bg-raised"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || !draft.trim()}
+                className="flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:opacity-60"
+              >
+                {saving && <LoadingSpinner size="sm" />}
+                Save
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="mt-4 whitespace-pre-wrap break-words text-[15px]">{post.content}</p>
+        )}
       </article>
 
       <Link
@@ -127,7 +233,16 @@ export default function PostDetail() {
           <EmptyState icon="💬" message="No comments yet. Be the first to respond." />
         )}
         {comments?.map((c) => (
-          <CommentCard key={c.id} comment={c} />
+          <CommentCard
+            key={c.id}
+            comment={c}
+            canEdit={user?.id === c.author_id}
+            canDelete={user?.id === c.author_id || isAdmin}
+            onUpdated={(updated) =>
+              setComments((cs) => cs.map((x) => (x.id === updated.id ? updated : x)))
+            }
+            onDelete={(comment) => { setDeleteError(null); setDeleteTarget({ kind: "comment", comment }); }}
+          />
         ))}
 
         {isMember ? (
@@ -149,6 +264,20 @@ export default function PostDetail() {
           )
         )}
       </section>
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title={deleteTarget?.kind === "post" ? "Delete post" : "Delete comment"}
+        message={
+          deleteTarget?.kind === "post"
+            ? "Delete this post? Its comments will be removed too."
+            : "Delete this comment?"
+        }
+        deleting={deleting}
+        error={deleteError}
+      />
     </div>
   );
 }

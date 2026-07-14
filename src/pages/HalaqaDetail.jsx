@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PostCard from "../components/posts/PostCard";
 import PostComposer from "../components/posts/PostComposer";
+import QuestionCard from "../components/questions/QuestionCard";
+import QuestionHistory from "../components/questions/QuestionHistory";
 import StreakBadge from "../components/common/StreakBadge";
+import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
 import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -16,19 +19,27 @@ import {
   getHalaqaGoals,
 } from "../api/halaqas";
 import { getGoalStats } from "../api/goals";
+import { deletePost } from "../api/posts";
 import { apiErrorMessage } from "../api/client";
+import { useAuthStore } from "../store/authStore";
 
 const PAGE_SIZE = 20;
 
 /* ── Posts tab ──────────────────────────────────────────── */
 
 function PostsTab({ halaqa, isMember }) {
+  const user = useAuthStore((s) => s.user);
+  // the creator is the halaqa's admin (joins always get role="member")
+  const isAdmin = user != null && halaqa.created_by === user.id;
   const [posts, setPosts] = useState(null);
   const [error, setError] = useState(null);
   const [forbidden, setForbidden] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const load = useCallback(
     async (pageNum) => {
@@ -49,6 +60,20 @@ function PostsTab({ halaqa, isMember }) {
   useEffect(() => {
     load(1);
   }, [load]);
+
+  async function confirmDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deletePost(deleteTarget.id);
+      setPosts((ps) => ps.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(apiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   if (forbidden) {
     return (
@@ -76,7 +101,15 @@ function PostsTab({ halaqa, isMember }) {
       )}
 
       {posts?.map((post) => (
-        <PostCard key={post.id} post={post} showHalaqa={false} />
+        <PostCard
+          key={post.id}
+          post={post}
+          showHalaqa={false}
+          canEdit={user?.id === post.author_id}
+          canDelete={user?.id === post.author_id || isAdmin}
+          onUpdated={(p) => setPosts((ps) => ps.map((x) => (x.id === p.id ? p : x)))}
+          onDelete={(p) => { setDeleteError(null); setDeleteTarget(p); }}
+        />
       ))}
 
       {hasMore && (
@@ -93,6 +126,16 @@ function PostsTab({ halaqa, isMember }) {
           Load more
         </button>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Delete post"
+        message="Delete this post? Its comments will be removed too."
+        deleting={deleting}
+        error={deleteError}
+      />
     </div>
   );
 }
@@ -284,7 +327,7 @@ export default function HalaqaDetail() {
       </header>
 
       <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-        {["posts", "goals"].map((t) => (
+        {["posts", "questions", "goals"].map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -298,7 +341,12 @@ export default function HalaqaDetail() {
       </div>
 
       {tab === "posts" ? (
-        <PostsTab halaqa={halaqa} isMember={isMember} />
+        <>
+          {isMember && <QuestionCard halaqa={halaqa} />}
+          <PostsTab halaqa={halaqa} isMember={isMember} />
+        </>
+      ) : tab === "questions" ? (
+        <QuestionHistory halaqa={halaqa} />
       ) : (
         <GoalsTab halaqa={halaqa} />
       )}

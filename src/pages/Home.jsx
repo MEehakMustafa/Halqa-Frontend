@@ -3,21 +3,27 @@ import { Link } from "react-router-dom";
 import PostCard from "../components/posts/PostCard";
 import GoalsWidget from "../components/home/GoalsWidget";
 import DiscoverWidget from "../components/home/DiscoverWidget";
+import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
 import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import { SkeletonList } from "../components/common/Skeleton";
-import { getFeed } from "../api/posts";
+import { getFeed, deletePost } from "../api/posts";
 import { apiErrorMessage } from "../api/client";
+import { useAuthStore } from "../store/authStore";
 
 const PAGE_SIZE = 20;
 
 export default function Home() {
+  const user = useAuthStore((s) => s.user);
   const [posts, setPosts] = useState(null); // null = first load in flight
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const loadFeed = useCallback(async (pageNum) => {
     try {
@@ -39,6 +45,20 @@ export default function Home() {
     setLoadingMore(true);
     await loadFeed(page + 1);
     setLoadingMore(false);
+  }
+
+  async function confirmDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deletePost(deleteTarget.id);
+      setPosts((ps) => ps.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(apiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -65,7 +85,14 @@ export default function Home() {
         )}
 
         {posts?.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard
+            key={post.id}
+            post={post}
+            canEdit={user?.id === post.author_id}
+            canDelete={user?.id === post.author_id}
+            onUpdated={(p) => setPosts((ps) => ps.map((x) => (x.id === p.id ? p : x)))}
+            onDelete={(p) => { setDeleteError(null); setDeleteTarget(p); }}
+          />
         ))}
 
         {hasMore && (
@@ -85,6 +112,16 @@ export default function Home() {
         <GoalsWidget />
         <DiscoverWidget onJoined={() => loadFeed(1)} />
       </div>
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Delete post"
+        message="Delete this post? Its comments will be removed too."
+        deleting={deleting}
+        error={deleteError}
+      />
     </div>
   );
 }

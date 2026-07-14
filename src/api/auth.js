@@ -1,4 +1,4 @@
-import client from "./client";
+import client, { getRefreshToken } from "./client";
 
 export async function loginRequest(email, password) {
   // backend /login is an OAuth2 password form: username field carries the email
@@ -6,7 +6,14 @@ export async function loginRequest(email, password) {
   form.append("username", email);
   form.append("password", password);
   const { data } = await client.post("/login", form);
-  return data; // { access_token, token_type }
+  return data; // { access_token, refresh_token, token_type }
+}
+
+export async function logoutRequest() {
+  // revoke the refresh token server-side; caller clears local state
+  const refresh_token = getRefreshToken();
+  if (!refresh_token) return;
+  await client.post("/auth/logout", { refresh_token });
 }
 
 export async function registerRequest({ name, email, password }) {
