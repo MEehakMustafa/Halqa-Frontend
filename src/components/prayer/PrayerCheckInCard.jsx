@@ -30,8 +30,8 @@ function fajrWindowClosed(tz) {
 /**
  * The daily check-in tap target(s). fajr_only renders one large target;
  * all_five renders five independently-tappable targets and stays visibly
- * "partial" until all five are done (the BINDING all-or-nothing rule for
- * checked_in lives on the backend — this is just making that legible).
+ * "partial" until PRAYERS_NEEDED.all_five (4-of-5) are done — mirrors the
+ * backend's day-credit rule (see CLAUDE.md BINDING note).
  *
  * Optimistic: a tap flips the target immediately; a failed request rolls
  * it back and shows a message. WINDOW_CLOSED is treated as a standing

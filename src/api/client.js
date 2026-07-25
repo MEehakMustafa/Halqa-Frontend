@@ -89,9 +89,11 @@ export function apiErrorMessage(err) {
   if (Array.isArray(detail)) {
     return detail.map((d) => d.msg?.replace(/^Value error, /, "")).join(". ");
   }
-  // structured detail: { code, message } — code drives copy, message is the fallback
+  // structured detail: { code, message } — the backend's message is already
+  // context-specific (e.g. GENDER_REQUIRED reads differently for a join vs.
+  // a create); ERROR_CODE_MESSAGES is only a fallback for codes it omits.
   if (detail && typeof detail === "object" && detail.code) {
-    return ERROR_CODE_MESSAGES[detail.code] || detail.message || "Something went wrong. Please try again.";
+    return detail.message || ERROR_CODE_MESSAGES[detail.code] || "Something went wrong. Please try again.";
   }
   if (err.code === "ERR_NETWORK") return "Can't reach the server. Please try again.";
   return "Something went wrong. Please try again.";

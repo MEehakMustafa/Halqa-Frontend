@@ -15,8 +15,8 @@ export async function getHalaqa(id) {
   return data;
 }
 
-export async function createHalaqa({ name, description, is_private }) {
-  const { data } = await client.post("/halaqas/", { name, description, is_private });
+export async function createHalaqa({ name, description, is_private, prayer_mode, gender }) {
+  const { data } = await client.post("/halaqas/", { name, description, is_private, prayer_mode, gender });
   return data;
 }
 

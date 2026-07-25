@@ -7,6 +7,7 @@ import QuestionHistory from "../components/questions/QuestionHistory";
 import PrayerSection from "../components/prayer/PrayerSection";
 import StreakBadge from "../components/common/StreakBadge";
 import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
+import GenderPromptModal from "../components/halaqas/GenderPromptModal";
 import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -226,6 +227,7 @@ export default function HalaqaDetail() {
   const [error, setError] = useState(null);
   const [tab, setTab] = useState("posts");
   const [busy, setBusy] = useState(false);
+  const [genderPromptOpen, setGenderPromptOpen] = useState(false);
 
   // this page doesn't remount across /halaqas/:id navigations, so a lingering
   // "prayer" tab from a previous circle could leak into one with prayer_mode
@@ -256,7 +258,11 @@ export default function HalaqaDetail() {
       setHalaqa(await getHalaqa(id)); // refresh member_count
       setError(null);
     } catch (err) {
-      setError(apiErrorMessage(err));
+      if (!isMember && err.response?.data?.detail?.code === "GENDER_REQUIRED") {
+        setGenderPromptOpen(true);
+      } else {
+        setError(apiErrorMessage(err));
+      }
     } finally {
       setBusy(false);
     }
@@ -366,6 +372,15 @@ export default function HalaqaDetail() {
       ) : (
         <GoalsTab halaqa={halaqa} />
       )}
+
+      <GenderPromptModal
+        isOpen={genderPromptOpen}
+        onClose={() => setGenderPromptOpen(false)}
+        onDone={() => {
+          setGenderPromptOpen(false);
+          toggleMembership();
+        }}
+      />
     </div>
   );
 }
