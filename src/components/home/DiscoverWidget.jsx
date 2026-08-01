@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getPublicHalaqas, getMyHalaqas, joinHalaqa } from "../../api/halaqas";
 import { apiErrorMessage } from "../../api/client";
+import GenderPromptModal from "../halaqas/GenderPromptModal";
 
 function sample(arr, n) {
   return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
@@ -11,6 +12,7 @@ export default function DiscoverWidget({ onJoined }) {
   const [halaqas, setHalaqas] = useState(null);
   const [error, setError] = useState(null);
   const [joining, setJoining] = useState(null);
+  const [genderPromptTarget, setGenderPromptTarget] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -31,7 +33,11 @@ export default function DiscoverWidget({ onJoined }) {
       setHalaqas((hs) => hs.filter((h) => h.id !== halaqa.id));
       onJoined?.();
     } catch (err) {
-      setError(apiErrorMessage(err));
+      if (err.response?.data?.detail?.code === "GENDER_REQUIRED") {
+        setGenderPromptTarget(halaqa);
+      } else {
+        setError(apiErrorMessage(err));
+      }
     } finally {
       setJoining(null);
     }
@@ -79,6 +85,17 @@ export default function DiscoverWidget({ onJoined }) {
           </li>
         ))}
       </ul>
+
+      <GenderPromptModal
+        isOpen={Boolean(genderPromptTarget)}
+        circleGender={genderPromptTarget?.gender}
+        onClose={() => setGenderPromptTarget(null)}
+        onDone={() => {
+          const halaqa = genderPromptTarget;
+          setGenderPromptTarget(null);
+          handleJoin(halaqa);
+        }}
+      />
     </section>
   );
 }

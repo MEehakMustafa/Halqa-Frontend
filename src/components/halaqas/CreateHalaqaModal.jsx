@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "../common/Modal";
 import ErrorMessage from "../common/ErrorMessage";
 import LoadingSpinner from "../common/LoadingSpinner";
+import GenderPromptModal from "./GenderPromptModal";
 import { createHalaqa } from "../../api/halaqas";
 import { apiErrorMessage } from "../../api/client";
 
@@ -9,18 +10,22 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [prayerMode, setPrayerMode] = useState("");
+  const [gender, setGender] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [genderPromptOpen, setGenderPromptOpen] = useState(false);
 
   function reset() {
     setName("");
     setDescription("");
     setIsPrivate(false);
+    setPrayerMode("");
+    setGender("");
     setError(null);
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  async function doCreate() {
     setError(null);
     setLoading(true);
     try {
@@ -28,15 +33,28 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
         name: name.trim(),
         description: description.trim() || null,
         is_private: isPrivate,
+        prayer_mode: prayerMode || null,
+        gender: gender || null,
       });
       onCreated(halaqa);
       reset();
       onClose();
     } catch (err) {
-      setError(apiErrorMessage(err)); // stay open so nothing typed is lost
+      // a gendered circle must match its own creator's gender (see
+      // CLAUDE.md BINDING note) — prompt inline rather than just erroring
+      if (err.response?.data?.detail?.code === "GENDER_REQUIRED") {
+        setGenderPromptOpen(true);
+      } else {
+        setError(apiErrorMessage(err)); // stay open so nothing typed is lost
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    doCreate();
   }
 
   return (
@@ -86,12 +104,53 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
           </button>
         </div>
 
+        <div>
+          <label htmlFor="halaqa-prayer-mode" className="label">Prayer check-ins</label>
+          <select
+            id="halaqa-prayer-mode"
+            className="input"
+            value={prayerMode}
+            onChange={(e) => setPrayerMode(e.target.value)}
+          >
+            <option value="">Off</option>
+            <option value="fajr_only">Fajr only</option>
+            <option value="all_five">All five prayers</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="halaqa-gender" className="label">Gender</label>
+          <select
+            id="halaqa-gender"
+            className="input"
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+          >
+            <option value="">Open to everyone</option>
+            <option value="brothers">Brothers only</option>
+            <option value="sisters">Sisters only</option>
+          </select>
+          <p className="mt-1.5 text-xs text-text-muted">
+            Must match your own gender — set it on your profile first if you haven't.
+          </p>
+        </div>
+
         <ErrorMessage message={error} />
 
         <button type="submit" className="btn-primary" disabled={loading || !name.trim()}>
           {loading ? <LoadingSpinner size="sm" /> : "Create"}
         </button>
       </form>
+
+      <GenderPromptModal
+        isOpen={genderPromptOpen}
+        circleGender={gender || null}
+        onClose={() => setGenderPromptOpen(false)}
+        onDone={() => {
+          setGenderPromptOpen(false);
+          doCreate();
+        }}
+      />
     </Modal>
   );
 }

@@ -27,6 +27,7 @@ function EditProfileForm({ onDone }) {
   const setUser = useAuthStore((s) => s.setUser);
   const [name, setName] = useState(user?.name ?? "");
   const [timezone, setTimezone] = useState(user?.timezone ?? "");
+  const [gender, setGender] = useState(user?.gender ?? "");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -36,7 +37,11 @@ function EditProfileForm({ onDone }) {
     setError(null);
     setLoading(true);
     try {
-      const updated = await updateMe({ name: name.trim(), timezone: timezone.trim() });
+      const updated = await updateMe({
+        name: name.trim(),
+        timezone: timezone.trim(),
+        gender: gender || undefined, // never sends "" — the API has no "unset" value
+      });
       setUser(updated);
       setSaved(true);
       setTimeout(onDone, 2000); // show "✓ Saved" then collapse
@@ -72,6 +77,22 @@ function EditProfileForm({ onDone }) {
           required
         />
         <p className="mt-1.5 text-xs text-text-muted">Use IANA timezone format</p>
+      </div>
+      <div>
+        <label htmlFor="profile-gender" className="label">Gender</label>
+        <select
+          id="profile-gender"
+          className="input"
+          value={gender}
+          onChange={(e) => setGender(e.target.value)}
+        >
+          <option value="">Not set</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+        <p className="mt-1.5 text-xs text-text-muted">
+          Needed to join or create gender-specific circles
+        </p>
       </div>
 
       <ErrorMessage message={error} />

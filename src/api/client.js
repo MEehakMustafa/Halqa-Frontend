@@ -74,12 +74,26 @@ client.interceptors.response.use(
   }
 );
 
+// structured {code, message} error details (prayer check-ins, gendered join)
+const ERROR_CODE_MESSAGES = {
+  WINDOW_CLOSED: "That prayer's check-in window has closed.",
+  FUTURE_DATE: "That day hasn't arrived yet.",
+  GENDER_REQUIRED: "Set your gender in your profile to join this circle.",
+  GENDER_MISMATCH: "This circle isn't open to your gender.",
+};
+
 /** Turn any API error into a message a human can read. */
 export function apiErrorMessage(err) {
   const detail = err.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
     return detail.map((d) => d.msg?.replace(/^Value error, /, "")).join(". ");
+  }
+  // structured detail: { code, message } — the backend's message is already
+  // context-specific (e.g. GENDER_REQUIRED reads differently for a join vs.
+  // a create); ERROR_CODE_MESSAGES is only a fallback for codes it omits.
+  if (detail && typeof detail === "object" && detail.code) {
+    return detail.message || ERROR_CODE_MESSAGES[detail.code] || "Something went wrong. Please try again.";
   }
   if (err.code === "ERR_NETWORK") return "Can't reach the server. Please try again.";
   return "Something went wrong. Please try again.";

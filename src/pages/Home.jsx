@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PostCard from "../components/posts/PostCard";
 import GoalsWidget from "../components/home/GoalsWidget";
+import PrayerWidget from "../components/home/PrayerWidget";
 import DiscoverWidget from "../components/home/DiscoverWidget";
 import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
 import EmptyState from "../components/common/EmptyState";
@@ -109,6 +110,7 @@ export default function Home() {
 
       {/* right column */}
       <div className="space-y-4">
+        <PrayerWidget />
         <GoalsWidget />
         <DiscoverWidget onJoined={() => loadFeed(1)} />
       </div>

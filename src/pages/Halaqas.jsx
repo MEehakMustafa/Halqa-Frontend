@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import HalaqaCard from "../components/halaqas/HalaqaCard";
 import CreateHalaqaModal from "../components/halaqas/CreateHalaqaModal";
+import GenderPromptModal from "../components/halaqas/GenderPromptModal";
 import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
 import { SkeletonGrid } from "../components/common/Skeleton";
@@ -18,6 +19,7 @@ export default function Halaqas() {
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState(null);
+  const [genderPromptTarget, setGenderPromptTarget] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -49,7 +51,11 @@ export default function Halaqas() {
       setMine((m) => [{ ...halaqa, member_count: halaqa.member_count + 1 }, ...m]);
       setError(null);
     } catch (err) {
-      setError(apiErrorMessage(err));
+      if (err.response?.data?.detail?.code === "GENDER_REQUIRED") {
+        setGenderPromptTarget(halaqa);
+      } else {
+        setError(apiErrorMessage(err));
+      }
     }
   }
 
@@ -137,6 +143,17 @@ export default function Halaqas() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onCreated={handleCreated}
+      />
+
+      <GenderPromptModal
+        isOpen={Boolean(genderPromptTarget)}
+        circleGender={genderPromptTarget?.gender}
+        onClose={() => setGenderPromptTarget(null)}
+        onDone={() => {
+          const halaqa = genderPromptTarget;
+          setGenderPromptTarget(null);
+          handleJoin(halaqa);
+        }}
       />
     </div>
   );
