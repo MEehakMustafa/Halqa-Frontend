@@ -17,16 +17,20 @@ function formatActiveDate(iso) {
   });
 }
 
-function AnswerRow({ answer }) {
+function AnswerRow({ answer, isPoll }) {
   return (
     <div className="flex gap-3">
       <Avatar name={answer.user_name} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="text-sm">
           <span className="font-medium">{answer.user_name}</span>{" "}
-          <span className={answer.answer ? "text-primary" : "text-text-muted"}>
-            {answer.answer ? "✓ Yes" : "✗ No"}
-          </span>
+          {isPoll ? (
+            <span className="text-primary">{answer.selected_option}</span>
+          ) : (
+            <span className={answer.answer ? "text-primary" : "text-text-muted"}>
+              {answer.answer ? "✓ Yes" : "✗ No"}
+            </span>
+          )}
           {answer.edited_at && <span className="text-xs text-text-muted"> · edited</span>}
         </p>
         {answer.reflection && (
@@ -35,6 +39,32 @@ function AnswerRow({ answer }) {
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+function OptionCounts({ options, counts }) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  return (
+    <div className="mb-3 space-y-1.5">
+      {options.map((opt) => {
+        const count = counts[opt] ?? 0;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return (
+          <div key={opt}>
+            <div className="flex items-center justify-between text-xs text-text-secondary">
+              <span>{opt}</span>
+              <span>{count}</span>
+            </div>
+            <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-border">
+              <div
+                className="h-full rounded-full bg-text-muted"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -88,11 +118,19 @@ export default function QuestionHistory({ halaqa }) {
           </p>
           <p className="mt-1 text-[15px] font-medium">{q.text}</p>
 
-          <div className="mt-4 space-y-3">
+          {q.options?.length > 0 && (
+            <div className="mt-4">
+              <OptionCounts options={q.options} counts={q.option_counts} />
+            </div>
+          )}
+
+          <div className={q.options?.length > 0 ? "space-y-3" : "mt-4 space-y-3"}>
             {q.answers.length === 0 ? (
               <p className="text-sm text-text-muted">No one answered.</p>
             ) : (
-              q.answers.map((a) => <AnswerRow key={a.id} answer={a} />)
+              q.answers.map((a) => (
+                <AnswerRow key={a.id} answer={a} isPoll={Boolean(q.options?.length)} />
+              ))
             )}
           </div>
         </section>

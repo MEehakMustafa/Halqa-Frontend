@@ -5,13 +5,17 @@ export async function getTodayQuestion(halaqaId) {
   return data;
 }
 
-export async function createQuestion(halaqaId, text) {
-  const { data } = await client.post(`/halaqas/${halaqaId}/questions`, { text });
+export async function createQuestion(halaqaId, text, options) {
+  const { data } = await client.post(`/halaqas/${halaqaId}/questions`, { text, options });
   return data;
 }
 
-export async function answerQuestion(questionId, { answer, reflection }) {
-  const { data } = await client.post(`/questions/${questionId}/answer`, { answer, reflection });
+export async function answerQuestion(questionId, { answer, reflection, selected_option }) {
+  const { data } = await client.post(`/questions/${questionId}/answer`, {
+    answer,
+    reflection,
+    selected_option,
+  });
   return data;
 }
 
