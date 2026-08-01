@@ -375,6 +375,7 @@ export default function HalaqaDetail() {
 
       <GenderPromptModal
         isOpen={genderPromptOpen}
+        circleGender={halaqa.gender}
         onClose={() => setGenderPromptOpen(false)}
         onDone={() => {
           setGenderPromptOpen(false);

@@ -144,6 +144,7 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
 
       <GenderPromptModal
         isOpen={genderPromptOpen}
+        circleGender={gender || null}
         onClose={() => setGenderPromptOpen(false)}
         onDone={() => {
           setGenderPromptOpen(false);

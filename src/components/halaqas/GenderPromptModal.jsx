@@ -11,10 +11,14 @@ const GENDERS = [
   { value: "female", label: "Female" },
 ];
 
+const CIRCLE_GENDER_LABEL = { brothers: "brothers", sisters: "sisters" };
+
 /** Shown when an action 403s with GENDER_REQUIRED (joining or creating a
  * gendered circle). Sets the user's gender via PATCH /me, then calls
- * onDone so the caller can retry the action that triggered the prompt. */
-export default function GenderPromptModal({ isOpen, onClose, onDone }) {
+ * onDone so the caller can retry the action that triggered the prompt.
+ * `circleGender` ("brothers"/"sisters"), when known, names the circle in
+ * the prompt so it reads as an explanation, not a dead-end. */
+export default function GenderPromptModal({ isOpen, onClose, onDone, circleGender }) {
   const setUser = useAuthStore((s) => s.setUser);
   const [gender, setGender] = useState("");
   const [error, setError] = useState(null);
@@ -40,7 +44,9 @@ export default function GenderPromptModal({ isOpen, onClose, onDone }) {
     <Modal isOpen={isOpen} onClose={onClose} title="Set your gender to continue">
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-text-secondary">
-          This circle is gender-specific. Set your gender once to continue.
+          {circleGender && CIRCLE_GENDER_LABEL[circleGender]
+            ? `This circle is for ${CIRCLE_GENDER_LABEL[circleGender]} only. Set your gender once to continue.`
+            : "This circle is gender-specific. Set your gender once to continue."}
         </p>
         <div className="flex gap-3">
           {GENDERS.map((opt) => (

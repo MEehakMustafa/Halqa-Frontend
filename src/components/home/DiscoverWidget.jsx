@@ -88,6 +88,7 @@ export default function DiscoverWidget({ onJoined }) {
 
       <GenderPromptModal
         isOpen={Boolean(genderPromptTarget)}
+        circleGender={genderPromptTarget?.gender}
         onClose={() => setGenderPromptTarget(null)}
         onDone={() => {
           const halaqa = genderPromptTarget;
