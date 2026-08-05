@@ -10,7 +10,7 @@ export default function MobileTopBar({ onMenu }) {
           <path d="M3 5h14M3 10h14M3 15h14" />
         </svg>
       </button>
-      <span className="text-lg font-bold tracking-tight">Halqa</span>
+      <span className="text-lg font-bold tracking-tight">Halaqa</span>
       <button
         className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-text-muted"
         aria-label="Notifications (coming soon)"

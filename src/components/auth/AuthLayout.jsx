@@ -21,7 +21,7 @@ export default function AuthLayout({ children }) {
       <GeometricPattern />
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
-          <h1 className="text-4xl font-bold tracking-tight">Halqa</h1>
+          <h1 className="text-4xl font-bold tracking-tight">Halaqa</h1>
           <p className="mt-2 text-text-secondary">A quiet circle for a tranquil soul</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-8 shadow-lg shadow-black/30">

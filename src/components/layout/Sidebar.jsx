@@ -31,7 +31,7 @@ export default function Sidebar({ open, onClose }) {
       >
         <div className="flex items-center gap-2.5 px-5 py-5">
           <span className="h-7 w-7 rounded-full border-[3px] border-primary" aria-hidden="true" />
-          <span className="text-lg font-bold tracking-tight">Halqa</span>
+          <span className="text-lg font-bold tracking-tight">Halaqa</span>
         </div>
 
         <nav className="flex-1 space-y-1 px-3">

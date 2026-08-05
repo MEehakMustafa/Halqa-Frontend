@@ -62,7 +62,7 @@ export default function Login() {
           {loading ? <LoadingSpinner size="sm" /> : "Sign in"}
         </button>
         <p className="text-center text-sm text-text-secondary">
-          New to Halqa?{" "}
+          New to Halaqa?{" "}
           <Link to="/register" className="font-medium text-primary hover:text-primary-hover">
             Create an account
           </Link>
