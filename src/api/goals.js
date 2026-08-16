@@ -30,6 +30,12 @@ export async function getGoalStats(id) {
   return data;
 }
 
+// dates come back as the owner's own local calendar days, already YYYY-MM-DD
+export async function getGoalCheckins(id, page = 1, limit = 100) {
+  const { data } = await client.get(`/goals/${id}/checkins`, { params: { page, limit } });
+  return data;
+}
+
 export async function checkInGoal(id, note) {
   const { data } = await client.post(`/goals/${id}/checkin`, note ? { note } : {});
   return data;

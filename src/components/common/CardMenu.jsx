@@ -11,7 +11,7 @@ export default function CardMenu({ canEdit = false, canDelete = false, onEdit, o
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen(!open)}
-        className="rounded-lg px-2 py-0.5 text-lg leading-none text-text-muted transition hover:bg-raised hover:text-text-primary"
+        className="rounded px-2 py-0.5 text-lg leading-none text-mute transition-colors hover:text-ink"
         aria-label={label}
       >
         ⋯
@@ -19,19 +19,21 @@ export default function CardMenu({ canEdit = false, canDelete = false, onEdit, o
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 z-20 mt-1 w-32 rounded-xl border border-border bg-raised py-1 shadow-lg shadow-black/40">
+          <div className="absolute right-0 z-20 mt-1 w-32 rounded-sharp border border-hair bg-raise py-1">
             {canEdit && (
               <button
                 onClick={() => { setOpen(false); onEdit(); }}
-                className="block w-full px-4 py-2.5 text-left text-sm transition hover:bg-surface"
+                className="block w-full px-4 py-2.5 text-left text-[12.5px] text-ink transition-colors hover:bg-ground"
               >
                 Edit
               </button>
             )}
             {canDelete && (
+              // destructive, but not tinted: the system has no second colour,
+              // and the confirmation modal is what actually guards this
               <button
                 onClick={() => { setOpen(false); onDelete(); }}
-                className="block w-full px-4 py-2.5 text-left text-sm text-error transition hover:bg-surface"
+                className="block w-full px-4 py-2.5 text-left text-[12.5px] text-soft transition-colors hover:bg-ground"
               >
                 Delete
               </button>
