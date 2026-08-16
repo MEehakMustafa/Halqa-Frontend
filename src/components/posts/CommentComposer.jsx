@@ -30,10 +30,10 @@ export default function CommentComposer({ postId, onCommented }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-surface p-4">
+    <form onSubmit={handleSubmit} className="panel p-4">
       <textarea
         rows={1}
-        className="input resize-none overflow-hidden border-0 bg-transparent px-0 py-0 focus:ring-0"
+        className="w-full resize-none overflow-hidden bg-transparent text-[13.5px] text-ink placeholder:text-mute focus:outline-none"
         placeholder="Add to the discussion…"
         value={content}
         onChange={(e) => setContent(e.target.value)}
@@ -45,7 +45,7 @@ export default function CommentComposer({ postId, onCommented }) {
         <button
           type="submit"
           disabled={loading || !content.trim()}
-          className="ml-auto flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="ml-auto flex min-h-[36px] items-center gap-2 rounded border border-ink px-5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <LoadingSpinner size="sm" />}
           Comment

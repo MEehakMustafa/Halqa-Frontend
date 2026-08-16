@@ -45,12 +45,12 @@ export default function PostCard({
   }
 
   return (
-    <article className="rounded-xl border border-border bg-surface p-5">
+    <article className="panel p-[18px]">
       <header className="flex items-center gap-3">
         <Avatar name={post.author_name} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{post.author_name}</p>
-          <p className="truncate text-xs text-text-muted">
+          <p className="truncate font-serif text-sm text-ink">{post.author_name}</p>
+          <p className="truncate text-[11px] text-mute">
             {showHalaqa ? `${post.halaqa_name} · ` : ""}{timeAgo(post.created_at)}
             {post.edited_at ? " · edited" : ""}
           </p>
@@ -68,7 +68,7 @@ export default function PostCard({
         <form onSubmit={handleSave} className="mt-3">
           <textarea
             rows={4}
-            className="input resize-none"
+            className="field resize-none"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={5000}
@@ -79,14 +79,14 @@ export default function PostCard({
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="min-h-[36px] rounded-full border border-border px-4 text-sm text-text-secondary transition hover:bg-raised"
+              className="min-h-[36px] rounded border border-edge px-4 text-[13px] text-mute transition-colors hover:text-ink"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || !draft.trim()}
-              className="flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:opacity-60"
+              className="flex min-h-[36px] items-center gap-2 rounded border border-ink px-5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:opacity-60"
             >
               {saving && <LoadingSpinner size="sm" />}
               Save
@@ -101,7 +101,7 @@ export default function PostCard({
           {isLong && !expanded && (
             <button
               onClick={() => setExpanded(true)}
-              className="mt-1 text-sm text-primary transition hover:text-primary-hover"
+              className="mt-1 text-[13px] text-ink underline underline-offset-2 transition-colors hover:text-soft"
             >
               Read more
             </button>
@@ -109,13 +109,13 @@ export default function PostCard({
         </>
       )}
 
-      <footer className="mt-4 flex items-center justify-between text-sm text-text-secondary">
+      <footer className="mt-4 flex items-center justify-between text-[12.5px] text-mute">
         <span>
-          💬 {post.comment_count} comment{post.comment_count === 1 ? "" : "s"}
+          {post.comment_count} comment{post.comment_count === 1 ? "" : "s"}
         </span>
         <Link
           to={`/posts/${post.id}`}
-          className="font-medium text-primary transition hover:text-primary-hover"
+          className="text-ink underline underline-offset-2 transition-colors hover:text-soft"
         >
           View discussion
         </Link>
