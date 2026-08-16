@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import HalaqaCard from "../components/halaqas/HalaqaCard";
+import CircleCard from "../components/halaqas/CircleCard";
 import CreateHalaqaModal from "../components/halaqas/CreateHalaqaModal";
 import GenderPromptModal from "../components/halaqas/GenderPromptModal";
-import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
-import { SkeletonGrid } from "../components/common/Skeleton";
 import { getMyHalaqas, getPublicHalaqas, joinHalaqa } from "../api/halaqas";
 import { apiErrorMessage } from "../api/client";
 
@@ -20,6 +18,7 @@ export default function Halaqas() {
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState(null);
   const [genderPromptTarget, setGenderPromptTarget] = useState(null);
+  const [joiningId, setJoiningId] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -46,6 +45,7 @@ export default function Halaqas() {
   );
 
   async function handleJoin(halaqa) {
+    setJoiningId(halaqa.id);
     try {
       await joinHalaqa(halaqa.id);
       setMine((m) => [{ ...halaqa, member_count: halaqa.member_count + 1 }, ...m]);
@@ -56,6 +56,8 @@ export default function Halaqas() {
       } else {
         setError(apiErrorMessage(err));
       }
+    } finally {
+      setJoiningId(null);
     }
   }
 
@@ -64,97 +66,90 @@ export default function Halaqas() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true">
-            🔍
-          </span>
+    <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className="mx-auto max-w-[860px]">
+        <h1 className="font-serif text-[23px] leading-tight">Halaqas</h1>
+        <p className="mb-[22px] mt-0.5 text-[12.5px] text-mute">
+          The circles you're accountable to
+        </p>
+
+        <div className="mb-6 flex max-w-[560px] items-center gap-3">
           <input
             type="search"
-            className="input pl-10"
+            className="field flex-1"
             placeholder="Search halaqas…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search halaqas"
           />
+          <button onClick={() => setModalOpen(true)} className="btn-ghost flex-none">
+            New circle
+          </button>
         </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="btn-primary sm:w-auto sm:px-5"
-        >
-          Create halaqa
-        </button>
+
+        {error && <ErrorMessage message={error} />}
+        {loading && (
+          <div className="max-w-[560px] animate-pulse space-y-3">
+            <div className="h-24 bg-raise" />
+            <div className="h-24 bg-raise" />
+          </div>
+        )}
+
+        {mine && (
+          <section>
+            <h2 className="seclabel">Yours</h2>
+            {myFiltered.length === 0 ? (
+              <p className="max-w-[560px] rounded-sharp border border-dashed border-edge p-[34px] text-center text-[13px] text-mute">
+                {search
+                  ? "None of your circles match this search."
+                  : "You haven't joined a circle yet. Find one below, or start your own."}
+              </p>
+            ) : (
+              myFiltered.map((h) => <CircleCard key={h.id} halaqa={h} isMember />)
+            )}
+          </section>
+        )}
+
+        {publicOnes && (
+          <section>
+            <h2 className="seclabel">Discover</h2>
+            {discover.length === 0 ? (
+              <p className="max-w-[560px] rounded-sharp border border-dashed border-edge p-[34px] text-center text-[13px] text-mute">
+                {search
+                  ? "No public circles match this search."
+                  : "No new public circles to discover right now."}
+              </p>
+            ) : (
+              discover.map((h) => (
+                <CircleCard
+                  key={h.id}
+                  halaqa={h}
+                  isMember={false}
+                  onJoin={handleJoin}
+                  joining={joiningId === h.id}
+                />
+              ))
+            )}
+          </section>
+        )}
+
+        <CreateHalaqaModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onCreated={handleCreated}
+        />
+
+        <GenderPromptModal
+          isOpen={Boolean(genderPromptTarget)}
+          circleGender={genderPromptTarget?.gender}
+          onClose={() => setGenderPromptTarget(null)}
+          onDone={() => {
+            const halaqa = genderPromptTarget;
+            setGenderPromptTarget(null);
+            handleJoin(halaqa);
+          }}
+        />
       </div>
-
-      {error && <ErrorMessage message={error} />}
-      {loading && (
-        <section>
-          <div className="mb-3 h-6 w-32 animate-pulse rounded bg-raised" />
-          <SkeletonGrid count={3} lines={3} />
-        </section>
-      )}
-
-      {mine && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">My Halaqas</h2>
-          {myFiltered.length === 0 ? (
-            <EmptyState
-              icon="🔵"
-              message={
-                search
-                  ? "None of your halaqas match this search."
-                  : "You haven't joined a halaqa yet. Find one below, or create your own."
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {myFiltered.map((h) => (
-                <HalaqaCard key={h.id} halaqa={h} isMember onJoin={handleJoin} />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {publicOnes && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Discover</h2>
-          {discover.length === 0 ? (
-            <EmptyState
-              icon="🌍"
-              message={
-                search
-                  ? "No public halaqas match this search."
-                  : "No new public halaqas to discover right now."
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {discover.map((h) => (
-                <HalaqaCard key={h.id} halaqa={h} isMember={false} onJoin={handleJoin} />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      <CreateHalaqaModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onCreated={handleCreated}
-      />
-
-      <GenderPromptModal
-        isOpen={Boolean(genderPromptTarget)}
-        circleGender={genderPromptTarget?.gender}
-        onClose={() => setGenderPromptTarget(null)}
-        onDone={() => {
-          const halaqa = genderPromptTarget;
-          setGenderPromptTarget(null);
-          handleJoin(halaqa);
-        }}
-      />
     </div>
   );
 }
