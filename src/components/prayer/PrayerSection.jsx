@@ -30,17 +30,13 @@ export default function PrayerSection({ halaqa }) {
   }, [load]);
 
   if (error) {
-    return (
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <ErrorMessage message={error} />
-      </div>
-    );
+    return <ErrorMessage message={error} />;
   }
 
   const mine = dayState && user ? dayState.members.find((m) => m.user_id === user.id) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-[560px] space-y-6">
       <PrayerCheckInCard
         halaqaId={halaqa.id}
         prayerMode={halaqa.prayer_mode}
@@ -49,13 +45,20 @@ export default function PrayerSection({ halaqa }) {
         onCheckedIn={load}
       />
       {dayState && (
+        <PrayerMemberGrid
+          members={dayState.members}
+          currentUserId={user?.id}
+          prayerMode={halaqa.prayer_mode}
+          timezone={user?.timezone}
+        />
+      )}
+      {dayState && (
         <PrayerStreaks
           circleStreak={dayState.circle_streak}
           personalStreak={dayState.personal_streak}
           shieldAvailable={dayState.shield_available}
         />
       )}
-      {dayState && <PrayerMemberGrid members={dayState.members} currentUserId={user?.id} />}
     </div>
   );
 }

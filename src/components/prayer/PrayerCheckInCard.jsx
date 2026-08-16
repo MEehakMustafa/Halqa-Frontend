@@ -2,57 +2,47 @@ import { useEffect, useState } from "react";
 import LoadingSpinner from "../common/LoadingSpinner";
 import { checkInPrayer } from "../../api/prayer";
 import { apiErrorMessage } from "../../api/client";
-
-const PRAYER_LABELS = { fajr: "Fajr", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha" };
-const ALL_FIVE = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
-// mirrors the backend's PRAYERS_NEEDED — all_five credits the day at 4-of-5,
-// not a literal 5-of-5, so a single slip after Fajr's window closes doesn't
-// make the day unwinnable
-const PRAYERS_NEEDED = { fajr_only: 1, all_five: 4 };
-
-/** Mirrors the backend's FAJR_CLOSE = 09:00 on the member's own clock. */
-function fajrWindowClosed(tz) {
-  try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date());
-    const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
-    const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-    return h * 60 + m >= 9 * 60;
-  } catch {
-    return false;
-  }
-}
+import {
+  ALL_FIVE,
+  PRAYERS_NEEDED,
+  circlePrayers,
+  isSinglePrayerMode,
+  prayerLabel,
+  windowCloseLabel,
+  windowClosed,
+} from "../../utils/prayer";
 
 /**
- * The daily check-in tap target(s). fajr_only renders one large target;
- * all_five renders five independently-tappable targets and stays visibly
- * "partial" until PRAYERS_NEEDED.all_five (4-of-5) are done — mirrors the
- * backend's day-credit rule (see CLAUDE.md BINDING note).
+ * The daily check-in target(s) for a circle's own page.
  *
- * Optimistic: a tap flips the target immediately; a failed request rolls
- * it back and shows a message. WINDOW_CLOSED is treated as a standing
- * (not transient) state — the target stays disabled with plain copy,
- * never a red error banner.
+ * Single-prayer renders one target; all-five renders five and stays visibly
+ * partial until PRAYERS_NEEDED.all_five (4 of 5), mirroring the backend's
+ * day-credit rule.
+ *
+ * Optimistic: a tap flips the target immediately and a failure rolls it back.
+ * WINDOW_CLOSED is a standing state rather than a transient failure, so the
+ * target simply goes quiet — it never becomes an error banner.
+ *
+ * The prayer is read from the circle's mode via circlePrayers(); no prayer is
+ * named literally here.
  */
 export default function PrayerCheckInCard({ halaqaId, prayerMode, prayersDone, timezone, onCheckedIn }) {
-  const prayers = prayerMode === "fajr_only" ? ["fajr"] : ALL_FIVE;
+  const prayers = circlePrayers(prayerMode);
+  const single = isSinglePrayerMode(prayerMode);
+
   const [done, setDone] = useState(() => new Set(prayersDone ?? []));
   const [pending, setPending] = useState(new Set());
   const [errors, setErrors] = useState({});
-  const [closed, setClosed] = useState(() => (fajrWindowClosed(timezone) ? new Set(["fajr"]) : new Set()));
+  const [closed, setClosed] = useState(() => new Set(windowClosed("fajr", timezone) ? ["fajr"] : []));
 
   useEffect(() => {
     setDone(new Set(prayersDone ?? []));
   }, [prayersDone]);
 
-  // catches the 9:00 boundary if the card is left open across it
+  // catches the boundary if the page is left open across it
   useEffect(() => {
     const id = setInterval(() => {
-      if (fajrWindowClosed(timezone)) {
+      if (windowClosed("fajr", timezone)) {
         setClosed((c) => (c.has("fajr") ? c : new Set(c).add("fajr")));
       }
     }, 30000);
@@ -89,100 +79,92 @@ export default function PrayerCheckInCard({ halaqaId, prayerMode, prayersDone, t
 
   if (prayersDone === undefined) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <div className="animate-pulse space-y-3">
-          <div className="h-3 w-32 rounded bg-raised" />
-          <div className="h-16 rounded-xl bg-raised" />
-        </div>
+      <div className="panel animate-pulse space-y-3 px-[18px] py-4">
+        <div className="h-3 w-32 bg-ground" />
+        <div className="h-12 bg-ground" />
       </div>
     );
   }
 
   const doneCount = prayers.filter((p) => done.has(p)).length;
-  const needed = PRAYERS_NEEDED[prayerMode];
-  const dayCredited = doneCount >= needed;
+  const needed = PRAYERS_NEEDED[prayerMode] ?? 1;
+  const earned = doneCount >= needed;
   const anyError = Object.values(errors).find(Boolean);
 
-  if (prayerMode === "fajr_only") {
-    const prayer = "fajr";
+  if (single) {
+    const prayer = prayers[0];
+    const label = prayerLabel(prayer);
     const isDone = done.has(prayer);
     const isClosed = closed.has(prayer);
+
     return (
-      <div
-        className={`rounded-2xl border p-5 transition ${
-          isDone ? "border-success/40 bg-success/5" : "border-border bg-surface"
-        }`}
-      >
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+      <div className="max-w-[560px] border-l-2 border-accent bg-raise px-[18px] py-4">
+        <div className="mb-3.5 text-[10.5px] uppercase tracking-label text-mute">
           Today's check-in
-        </h2>
+        </div>
         {isClosed && !isDone ? (
-          <p className="mt-4 rounded-xl bg-raised px-4 py-6 text-center text-sm text-text-secondary">
-            Fajr check-in closed at 9:00 AM your time.
+          <p className="text-[12.5px] text-mute">
+            {label}'s window closed at {windowCloseLabel(prayer)} your time.
           </p>
         ) : (
           <button
             type="button"
             onClick={() => handleTap(prayer)}
             disabled={isDone || pending.has(prayer)}
-            className={`mt-4 flex min-h-[96px] w-full flex-col items-center justify-center gap-1 rounded-xl text-lg font-semibold transition disabled:cursor-default ${
-              isDone
-                ? "bg-success/15 text-success"
-                : "bg-primary text-background hover:bg-primary-hover active:scale-[0.99]"
-            }`}
+            className={isDone ? "btn-quiet" : "btn-accent"}
           >
-            {pending.has(prayer) ? <LoadingSpinner size="md" /> : isDone ? "✓ Fajr checked in" : "Did you pray Fajr?"}
+            {pending.has(prayer) ? (
+              <LoadingSpinner size="sm" />
+            ) : isDone ? (
+              `You prayed ${label}`
+            ) : (
+              `I prayed ${label}`
+            )}
           </button>
         )}
-        {errors[prayer] && <p className="mt-2 text-sm text-error">{errors[prayer]}</p>}
+        {errors[prayer] && <p className="mt-2.5 text-[12.5px] text-soft">{errors[prayer]}</p>}
       </div>
     );
   }
 
   return (
-    <div
-      className={`rounded-2xl border p-5 transition ${
-        dayCredited ? "border-success/40 bg-success/5" : "border-border bg-surface"
-      }`}
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Today's check-in
-        </h2>
-        <span className={`text-xs font-medium ${dayCredited ? "text-success" : "text-text-secondary"}`}>
-          {dayCredited ? "✓ Day counted" : `${doneCount}/${prayers.length} today (${needed} needed)`}
-        </span>
+    <div className="max-w-[560px] border-l-2 border-accent bg-raise px-[18px] py-4">
+      <div className="mb-3.5 text-[10.5px] uppercase tracking-label text-mute">
+        Your prayers · today
       </div>
-      <div className="mt-4 grid grid-cols-5 gap-2">
-        {prayers.map((prayer) => {
-          const isDone = done.has(prayer);
-          const isClosed = closed.has(prayer);
-          const isPending = pending.has(prayer);
-          return (
+
+      {ALL_FIVE.map((prayer) => {
+        const isDone = done.has(prayer);
+        const isClosed = closed.has(prayer);
+        const isPending = pending.has(prayer);
+        return (
+          <div
+            key={prayer}
+            className="flex items-center justify-between border-b border-hair py-2.5 last:border-b-0"
+          >
+            <span className="text-[13.5px]">{prayerLabel(prayer)}</span>
             <button
-              key={prayer}
               type="button"
               onClick={() => handleTap(prayer)}
               disabled={isDone || isPending || isClosed}
-              title={isClosed ? `${PRAYER_LABELS[prayer]} check-in closed at 9:00 AM your time` : undefined}
-              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium transition disabled:cursor-default ${
+              title={isClosed && !isDone ? "This prayer's window has closed" : undefined}
+              className={
                 isDone
-                  ? "border-success/40 bg-success/15 text-success"
-                  : isClosed
-                  ? "border-border bg-raised text-text-muted"
-                  : "border-border bg-raised text-text-secondary hover:border-primary/40 hover:text-text-primary active:scale-[0.97]"
-              }`}
+                  ? "rounded border border-accent bg-accent px-3.5 py-1.5 text-[11px] font-semibold text-accent-ink"
+                  : "rounded border border-edge px-3.5 py-1.5 text-[11px] text-soft transition-colors hover:bg-ground disabled:opacity-50"
+              }
             >
-              {isPending ? <LoadingSpinner size="sm" /> : <span aria-hidden="true">{isDone ? "✓" : isClosed ? "—" : ""}</span>}
-              <span>{PRAYER_LABELS[prayer]}</span>
+              {isPending ? "…" : isDone ? "Prayed" : isClosed ? "Closed" : "Mark"}
             </button>
-          );
-        })}
-      </div>
-      {closed.has("fajr") && !done.has("fajr") && (
-        <p className="mt-3 text-xs text-text-secondary">Fajr check-in closed at 9:00 AM your time.</p>
-      )}
-      {anyError && <p className="mt-2 text-sm text-error">{anyError}</p>}
+          </div>
+        );
+      })}
+
+      <p className={`mt-3.5 text-center text-[11.5px] ${earned ? "text-accent" : "text-mute"}`}>
+        {doneCount} of 5 · {earned ? "day earned" : `${needed - doneCount} more to earn today`}
+      </p>
+
+      {anyError && <p className="mt-2 text-[12.5px] text-soft">{anyError}</p>}
     </div>
   );
 }
