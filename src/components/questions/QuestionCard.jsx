@@ -48,13 +48,13 @@ function CreateQuestionForm({ halaqaId, onCreated, onConflict }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-surface p-5">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+    <form onSubmit={handleSubmit} className="panel p-[18px]">
+      <h2 className="text-[10px] uppercase tracking-label text-mute">
         Today's question
       </h2>
       <textarea
         rows={2}
-        className="input mt-3 resize-none"
+        className="field mt-3 resize-none"
         placeholder={
           isPoll
             ? "Ask your halaqa to pick one…"
@@ -65,12 +65,12 @@ function CreateQuestionForm({ halaqaId, onCreated, onConflict }) {
         maxLength={1000}
       />
 
-      <label className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
+      <label className="mt-3 flex items-center gap-2 text-[12.5px] text-soft">
         <input
           type="checkbox"
           checked={isPoll}
           onChange={(e) => setIsPoll(e.target.checked)}
-          className="h-4 w-4 rounded border-border"
+          className="h-4 w-4 rounded-sm border-edge"
         />
         Make this a poll (members pick one option instead of yes/no)
       </label>
@@ -81,7 +81,7 @@ function CreateQuestionForm({ halaqaId, onCreated, onConflict }) {
             <input
               key={i}
               type="text"
-              className="input"
+              className="field"
               placeholder={`Option ${i + 1}`}
               value={opt}
               maxLength={100}
@@ -92,7 +92,7 @@ function CreateQuestionForm({ halaqaId, onCreated, onConflict }) {
             <button
               type="button"
               onClick={() => setOptions((os) => [...os, ""])}
-              className="text-sm font-medium text-primary hover:text-primary-hover"
+              className="text-[12.5px] text-ink underline underline-offset-2 hover:text-soft"
             >
               + Add option
             </button>
@@ -105,7 +105,7 @@ function CreateQuestionForm({ halaqaId, onCreated, onConflict }) {
         <button
           type="submit"
           disabled={loading || !canSubmit}
-          className="ml-auto flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="ml-auto flex min-h-[36px] items-center gap-2 rounded border border-ink px-5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <LoadingSpinner size="sm" />}
           Post question
@@ -125,18 +125,18 @@ function PollResults({ options, counts, myChoice }) {
         const mine = myChoice === opt;
         return (
           <div key={opt}>
-            <div className="flex items-center justify-between text-sm">
-              <span className={mine ? "font-semibold text-primary" : ""}>
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className={mine ? "font-semibold text-ink" : "text-soft"}>
                 {opt}
                 {mine && " · your vote"}
               </span>
-              <span className="text-text-muted">
+              <span className="text-mute">
                 {count} {count === 1 ? "vote" : "votes"}
               </span>
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-sm bg-edge">
               <div
-                className={`h-full rounded-full transition-all ${mine ? "bg-primary" : "bg-text-muted"}`}
+                className={`h-full transition-all ${mine ? "bg-ink" : "bg-mute"}`}
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -189,7 +189,7 @@ export default function QuestionCard({ halaqa }) {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-5">
+      <div className="panel p-[18px]">
         <ErrorMessage message={error} />
       </div>
     );
@@ -197,10 +197,10 @@ export default function QuestionCard({ halaqa }) {
 
   if (!data) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-5">
+      <div className="panel p-[18px]">
         <div className="animate-pulse space-y-3">
-          <div className="h-3 w-32 rounded bg-raised" />
-          <div className="h-4 w-3/4 rounded bg-raised" />
+          <div className="h-3 w-32 bg-ground" />
+          <div className="h-4 w-3/4 bg-ground" />
         </div>
       </div>
     );
@@ -248,11 +248,11 @@ export default function QuestionCard({ halaqa }) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+    <section className="panel p-[18px]">
+      <h2 className="text-[10px] uppercase tracking-label text-mute">
         Today's question
       </h2>
-      <p className="mt-2 text-[15px] font-medium">{data.question.text}</p>
+      <p className="mt-2 font-serif text-[15px] text-ink">{data.question.text}</p>
 
       {isOpen ? (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
@@ -264,10 +264,10 @@ export default function QuestionCard({ halaqa }) {
                   type="button"
                   onClick={() => setSelectedOption(opt)}
                   aria-pressed={selectedOption === opt}
-                  className={`min-h-[40px] rounded-xl border px-4 text-left text-sm font-medium transition ${
+                  className={`min-h-[40px] rounded border px-4 text-left text-[13px] transition-colors ${
                     selectedOption === opt
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-text-secondary hover:bg-raised hover:text-text-primary"
+                      ? "border-ink font-semibold text-ink"
+                      : "border-edge text-mute hover:text-ink"
                   }`}
                 >
                   {opt}
@@ -286,10 +286,10 @@ export default function QuestionCard({ halaqa }) {
                     type="button"
                     onClick={() => setSelected(value)}
                     aria-pressed={selected === value}
-                    className={`min-h-[40px] flex-1 rounded-full border text-sm font-semibold transition ${
+                    className={`min-h-[40px] flex-1 rounded border text-[13px] transition-colors ${
                       selected === value
-                        ? "border-primary bg-primary text-background"
-                        : "border-border text-text-secondary hover:bg-raised hover:text-text-primary"
+                        ? "border-ink font-semibold text-ink"
+                        : "border-edge text-mute hover:text-ink"
                     }`}
                   >
                     {label}
@@ -298,7 +298,7 @@ export default function QuestionCard({ halaqa }) {
               </div>
               <textarea
                 rows={2}
-                className="input resize-none"
+                className="field resize-none"
                 placeholder="Add a reflection (optional)…"
                 value={reflection}
                 onChange={(e) => setReflection(e.target.value)}
@@ -310,10 +310,10 @@ export default function QuestionCard({ halaqa }) {
           <button
             type="submit"
             disabled={saving || (isPoll ? selectedOption === null : selected === null)}
-            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-background transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded border border-ink text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving && <LoadingSpinner size="sm" />}
-            {saved ? "✓ Saved" : myAnswer ? (isPoll ? "Change vote" : "Update answer") : (isPoll ? "Vote" : "Submit answer")}
+            {saved ? "Saved" : myAnswer ? (isPoll ? "Change vote" : "Update answer") : (isPoll ? "Vote" : "Submit answer")}
           </button>
           {isPoll && myAnswer && (
             <PollResults
@@ -324,12 +324,12 @@ export default function QuestionCard({ halaqa }) {
           )}
         </form>
       ) : (
-        <div className="mt-4 rounded-xl bg-raised px-4 py-3 text-sm text-text-secondary">
+        <div className="mt-4 rounded-sharp border border-hair bg-ground px-4 py-3 text-[12.5px] text-soft">
           {myAnswer ? (
             isPoll ? (
               <>
                 This question is closed. You voted{" "}
-                <span className="font-semibold text-text-primary">
+                <span className="font-semibold text-ink">
                   {myAnswer.selected_option}
                 </span>
                 .
@@ -337,7 +337,7 @@ export default function QuestionCard({ halaqa }) {
             ) : (
               <>
                 This question is closed. You answered{" "}
-                <span className="font-semibold text-text-primary">
+                <span className="font-semibold text-ink">
                   {myAnswer.answer ? "Yes" : "No"}
                 </span>
                 {myAnswer.reflection ? <> — "{myAnswer.reflection}"</> : null}.
@@ -357,12 +357,12 @@ export default function QuestionCard({ halaqa }) {
       )}
 
       {/* the nudge */}
-      <div className="mt-4 rounded-xl bg-raised px-4 py-3 text-sm">
-        <p className="font-medium">
+      <div className="mt-4 rounded-sharp border border-hair bg-ground px-4 py-3 text-[12.5px]">
+        <p className="text-ink">
           {data.answered_count}/{data.total_members} answered
         </p>
         {pendingNames.length > 0 && (
-          <p className="mt-1 text-text-secondary">Waiting on: {pendingNames.join(", ")}</p>
+          <p className="mt-1 text-mute">Waiting on: {pendingNames.join(", ")}</p>
         )}
       </div>
     </section>
