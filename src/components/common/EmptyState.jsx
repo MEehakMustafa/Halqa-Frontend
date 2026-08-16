@@ -1,9 +1,16 @@
-export default function EmptyState({ icon = "🌙", message, action }) {
+/**
+ * An empty state is an invitation, not a report of absence — the same shape
+ * My Goals and Profile already use. Type only: this system has no
+ * illustrations and no emoji, so the words carry it.
+ *
+ * The old `icon` prop is gone rather than ignored, so a stray emoji can't be
+ * passed back in without the call site failing to render it.
+ */
+export default function EmptyState({ message, action }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface px-6 py-12 text-center">
-      <span className="text-3xl" aria-hidden="true">{icon}</span>
-      <p className="text-text-secondary">{message}</p>
-      {action}
+    <div className="rounded-sharp border border-dashed border-edge px-6 py-[34px] text-center">
+      <p className="text-[13px] leading-relaxed text-mute">{message}</p>
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }

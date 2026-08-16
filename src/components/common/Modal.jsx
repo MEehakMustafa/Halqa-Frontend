@@ -19,16 +19,16 @@ export default function Modal({ isOpen, onClose, title, children }) {
       <div className="animate-route absolute inset-0 bg-black/70" onClick={onClose} aria-hidden="true" />
       {/* full-screen sheet on mobile, centered card from sm: up */}
       <div
-        className="animate-modal relative h-full w-full overflow-y-auto bg-raised p-6 shadow-lg shadow-black/40 sm:h-auto sm:max-w-md sm:rounded-xl sm:border sm:border-border"
+        className="animate-modal relative h-full w-full overflow-y-auto bg-raise p-6 sm:h-auto sm:max-w-md sm:rounded-sharp sm:border sm:border-hair"
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="font-serif text-lg text-ink">{title}</h2>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface hover:text-text-primary"
+            className="rounded p-1.5 text-mute transition-colors hover:text-ink"
             aria-label="Close"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

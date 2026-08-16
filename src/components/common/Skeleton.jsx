@@ -1,9 +1,9 @@
 export function SkeletonCard({ lines = 3 }) {
   return (
-    <div className="animate-pulse space-y-3 rounded-xl border border-border bg-surface p-5">
-      <div className="h-4 w-1/3 rounded bg-raised" />
+    <div className="animate-pulse space-y-3 rounded-sharp border border-hair bg-raise p-5">
+      <div className="h-4 w-1/3 bg-ground" />
       {Array.from({ length: lines - 1 }).map((_, i) => (
-        <div key={i} className="h-3 rounded bg-raised" style={{ width: `${80 - i * 18}%` }} />
+        <div key={i} className="h-3 bg-ground" style={{ width: `${80 - i * 18}%` }} />
       ))}
     </div>
   );

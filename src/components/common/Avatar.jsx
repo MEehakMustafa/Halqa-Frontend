@@ -1,35 +1,27 @@
-function hueFromName(name) {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
-function initials(name) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
 const SIZES = {
-  sm: "h-7 w-7 text-[10px]",
-  md: "h-9 w-9 text-xs",
-  lg: "h-16 w-16 text-xl",
-  xl: "h-20 w-20 text-2xl",
+  sm: "h-[26px] w-[26px] text-[11px]",
+  md: "h-[31px] w-[31px] text-[13px]",
+  lg: "h-16 w-16 text-[26px]",
+  xl: "h-20 w-20 text-[30px]",
 };
 
+/**
+ * An initial on a raise disc, matching the roster rows and the sidebar.
+ *
+ * The previous version derived a per-name hue with hsl(), which put dozens of
+ * colours outside the palette on screen — the exact thing a token system
+ * exists to prevent, and noise next to an accent that is supposed to carry
+ * one meaning. One serif initial, one background, no colour identity.
+ */
 export default function Avatar({ name = "?", size = "md" }) {
-  const hue = hueFromName(name);
+  const letter = (name?.trim()?.[0] ?? "?").toUpperCase();
   return (
-    <div
-      className={`${SIZES[size]} flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white`}
-      style={{ backgroundColor: `hsl(${hue}, 42%, 42%)` }}
+    <span
+      className={`${SIZES[size]} grid flex-none select-none place-items-center rounded-full bg-raise font-serif text-soft`}
       title={name}
+      aria-hidden="true"
     >
-      {initials(name)}
-    </div>
+      {letter}
+    </span>
   );
 }
