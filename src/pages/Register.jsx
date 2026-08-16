@@ -35,13 +35,13 @@ export default function Register() {
 
   return (
     <AuthLayout>
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-[15px] text-left" noValidate>
         <div>
-          <label htmlFor="name" className="label">Name</label>
+          <label htmlFor="name" className="fieldlabel">Name</label>
           <input
             id="name"
             type="text"
-            className="input"
+            className="field"
             placeholder="Your name"
             value={form.name}
             onChange={set("name")}
@@ -50,11 +50,11 @@ export default function Register() {
           />
         </div>
         <div>
-          <label htmlFor="email" className="label">Email</label>
+          <label htmlFor="email" className="fieldlabel">Email</label>
           <input
             id="email"
             type="email"
-            className="input"
+            className="field"
             placeholder="you@example.com"
             value={form.email}
             onChange={set("email")}
@@ -63,11 +63,11 @@ export default function Register() {
           />
         </div>
         <div>
-          <label htmlFor="password" className="label">Password</label>
+          <label htmlFor="password" className="fieldlabel">Password</label>
           <input
             id="password"
             type="password"
-            className="input"
+            className="field"
             placeholder="At least 8 characters"
             value={form.password}
             onChange={set("password")}
@@ -77,26 +77,26 @@ export default function Register() {
           <PasswordStrength password={form.password} />
         </div>
         <div>
-          <label htmlFor="confirm" className="label">Confirm password</label>
+          <label htmlFor="confirm" className="fieldlabel">Confirm password</label>
           <input
             id="confirm"
             type="password"
-            className="input"
+            className="field"
             placeholder="Repeat your password"
             value={form.confirm}
             onChange={set("confirm")}
             autoComplete="new-password"
             required
           />
-          {mismatch && <p className="mt-1.5 text-xs text-error">Passwords don't match</p>}
+          {mismatch && <p className="mt-1.5 text-[11px] text-soft">Passwords don't match</p>}
         </div>
         <ErrorMessage message={error} />
-        <button type="submit" className="btn-primary" disabled={loading || !canSubmit}>
+        <button type="submit" className="btn-accent flex w-full items-center justify-center" disabled={loading || !canSubmit}>
           {loading ? <LoadingSpinner size="sm" /> : "Create account"}
         </button>
-        <p className="text-center text-sm text-text-secondary">
+        <p className="text-center text-[12.5px] text-mute">
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-primary hover:text-primary-hover">
+          <Link to="/login" className="text-ink underline underline-offset-2 hover:text-soft">
             Sign in
           </Link>
         </p>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/auth/AuthLayout";
-import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import { apiErrorMessage } from "../api/client";
 import { useAuthStore } from "../store/authStore";
@@ -32,13 +31,13 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        <div>
-          <label htmlFor="email" className="label">Email</label>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="mb-[15px] text-left">
+          <label htmlFor="email" className="fieldlabel">Email</label>
           <input
             id="email"
             type="email"
-            className="input"
+            className="field"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -46,12 +45,12 @@ export default function Login() {
             required
           />
         </div>
-        <div>
-          <label htmlFor="password" className="label">Password</label>
+        <div className="mb-[15px] text-left">
+          <label htmlFor="password" className="fieldlabel">Password</label>
           <input
             id="password"
             type="password"
-            className="input"
+            className="field"
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -59,13 +58,26 @@ export default function Login() {
             required
           />
         </div>
-        <ErrorMessage message={error || (sessionExpired && "Your session ended — please sign in again.")} />
-        <button type="submit" className="btn-primary" disabled={loading || !email || !password}>
+
+        {(error || sessionExpired) && (
+          <p className="mb-3 text-left text-[12.5px] text-soft">
+            {error || "Your session ended — please sign in again."}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="btn-accent flex w-full items-center justify-center"
+          disabled={loading || !email || !password}
+        >
           {loading ? <LoadingSpinner size="sm" /> : "Sign in"}
         </button>
-        <p className="text-center text-sm text-text-secondary">
-          New to Halaqa?{" "}
-          <Link to="/register" className="font-medium text-primary hover:text-primary-hover">
+
+        {/* The prototype tints this link accent. Accent means prayed/earned/
+            today, and a sign-up link is none of those — ink carries it. */}
+        <p className="mt-[18px] text-[12.5px] text-mute">
+          New here?{" "}
+          <Link to="/register" className="text-ink underline underline-offset-2 hover:text-soft">
             Create an account
           </Link>
         </p>
