@@ -122,60 +122,30 @@ export default function PrayerTimesCard() {
   const currentLabel = times?.city_label ?? user?.city_label ?? null;
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-            Prayer times
-          </h2>
-          {currentLabel && !changingCity && (
-            <p className="mt-1 text-xs text-text-muted">
-              {currentLabel} · today
-            </p>
-          )}
-        </div>
-        {times && !changingCity && (
-          <button
-            type="button"
-            onClick={() => setChangingCity(true)}
-            className="shrink-0 text-xs text-primary transition hover:text-primary-hover"
-          >
-            Change city
-          </button>
-        )}
-      </div>
-
+    <section className="panel max-w-[560px] px-[18px] pb-4 pt-1.5">
       {loading && (
-        <div className="mt-4 grid grid-cols-5 gap-2">
+        <div className="animate-pulse space-y-2 py-3">
           {PRAYERS.map((p) => (
-            <div key={p} className="h-14 animate-pulse rounded-lg bg-raised" />
+            <div key={p} className="h-6 bg-ground" />
           ))}
         </div>
       )}
 
       {!loading && needsLocation && !changingCity && (
-        <div className="mt-4 space-y-3">
-          <p className="text-sm text-text-muted">
-            Set your city to see prayer times. We don't guess a location —
-            times for the wrong city look right but aren't.
+        <div className="space-y-3 py-3">
+          <p className="text-[12.5px] text-mute">
+            Set your city to see prayer times. We don't guess a location — times for the
+            wrong city look right but aren't.
           </p>
-          <button
-            type="button"
-            onClick={() => setChangingCity(true)}
-            className="min-h-[44px] w-full rounded-xl bg-primary text-sm font-semibold text-background transition hover:bg-primary-hover"
-          >
+          <button type="button" onClick={() => setChangingCity(true)} className="btn-ghost">
             Choose your city
           </button>
         </div>
       )}
 
       {changingCity && (
-        <div className="mt-4 space-y-3">
-          <CityPicker
-            selectedLabel={currentLabel}
-            onSelect={handleCitySelect}
-            disabled={saving}
-          />
+        <div className="space-y-3 py-3">
+          <CityPicker selectedLabel={currentLabel} onSelect={handleCitySelect} disabled={saving} />
           <div className="flex items-center gap-3">
             {saving && <LoadingSpinner size="sm" />}
             {!needsLocation && (
@@ -183,7 +153,7 @@ export default function PrayerTimesCard() {
                 type="button"
                 onClick={() => setChangingCity(false)}
                 disabled={saving}
-                className="min-h-[44px] flex-1 rounded-xl border border-border text-sm font-medium text-text-secondary transition hover:bg-raised disabled:opacity-60"
+                className="btn-ghost"
               >
                 Cancel
               </button>
@@ -194,86 +164,82 @@ export default function PrayerTimesCard() {
 
       {!loading && times && !changingCity && (
         <>
-          <ul className="mt-4 grid grid-cols-5 gap-2">
-            {PRAYERS.map((prayer) => {
-              const nextDay = isNextDay(times[prayer], times.timezone, times.date);
-              return (
-                <li
-                  key={prayer}
-                  className="rounded-lg border border-border bg-raised px-1 py-2 text-center"
-                >
-                  <p className="text-[11px] uppercase tracking-wide text-text-muted">
-                    {PRAYER_LABELS[prayer]}
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-semibold">
-                    {formatTime(times[prayer], times.timezone)}
-                  </p>
+          {PRAYERS.map((prayer) => {
+            const nextDay = isNextDay(times[prayer], times.timezone, times.date);
+            return (
+              <div
+                key={prayer}
+                className="flex items-center justify-between border-b border-hair py-2.5 text-[13.5px] last:border-b-0"
+              >
+                <span>{PRAYER_LABELS[prayer]}</span>
+                <span className="font-mono text-soft">
+                  {formatTime(times[prayer], times.timezone)}
                   {nextDay && (
-                    <p className="text-[10px] text-text-muted" title="Falls after midnight">
+                    <span className="ml-1.5 text-[10px] text-mute" title="Falls after midnight">
                       +1
-                    </p>
+                    </span>
                   )}
-                </li>
-              );
-            })}
-          </ul>
+                </span>
+              </div>
+            );
+          })}
 
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen((v) => !v)}
-            aria-expanded={advancedOpen}
-            className="mt-4 text-xs text-text-muted transition hover:text-text-secondary"
-          >
-            {advancedOpen ? "Hide" : "Advanced"} calculation settings
-          </button>
+          <div className="mt-3 flex items-center justify-between text-[11.5px] text-mute">
+            <span>
+              {currentLabel} ·{" "}
+              <button
+                type="button"
+                onClick={() => setChangingCity(true)}
+                className="text-ink underline underline-offset-2 hover:text-soft"
+              >
+                Change city
+              </button>
+            </span>
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              aria-expanded={advancedOpen}
+              className="text-ink underline underline-offset-2 hover:text-soft"
+            >
+              {advancedOpen ? "Hide" : "Advanced"}
+            </button>
+          </div>
 
           {advancedOpen && (
-            <div className="mt-3 space-y-4 border-t border-border pt-4">
+            <div className="mt-3.5 space-y-3 border-t border-hair pt-3.5">
               <div>
-                <label htmlFor="calc-method" className="label">
-                  Calculation method
-                </label>
+                <label htmlFor="calc-method" className="fieldlabel">Calculation method</label>
                 <select
                   id="calc-method"
-                  className="input"
+                  className="field"
                   value={times.calculation_method}
                   disabled={saving}
                   onChange={(e) => save({ calculation_method: e.target.value })}
                 >
                   {Object.entries(METHOD_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
+                    <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
-                <p className="mt-1.5 text-xs text-text-muted">
-                  Sets the Fajr and Isha twilight angles. The default is standard
-                  across Pakistan — most people never need to change this.
-                </p>
               </div>
 
               <div>
-                <label htmlFor="madhab" className="label">
-                  Asr calculation
-                </label>
+                <label htmlFor="madhab" className="fieldlabel">Madhab (affects Asr)</label>
                 <select
                   id="madhab"
-                  className="input"
+                  className="field"
                   value={times.madhab}
                   disabled={saving}
                   onChange={(e) => save({ madhab: e.target.value })}
                 >
                   {Object.entries(MADHAB_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
+                    <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
-                <p className="mt-1.5 text-xs text-text-muted">
-                  Affects Asr only, but by up to an hour. Hanafi is the default
-                  and the norm in Pakistan.
-                </p>
               </div>
+
+              <p className="text-[11px] leading-relaxed text-mute">
+                Hanafi puts Asr about an hour later than Shafi. Most of Pakistan follows Hanafi.
+              </p>
 
               {saving && <LoadingSpinner size="sm" />}
             </div>
