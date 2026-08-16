@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Avatar from "../components/common/Avatar";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
+import PrayerTimesCard from "../components/prayer/PrayerTimesCard";
 import { getMyHalaqas } from "../api/halaqas";
 import { getMyGoals, getGoalStats } from "../api/goals";
 import { updateMe } from "../api/auth";
@@ -173,6 +174,8 @@ export default function Profile() {
       </section>
 
       {error && <ErrorMessage message={error} />}
+
+      <PrayerTimesCard />
 
       {/* stats row */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
