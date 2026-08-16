@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/auth/AuthLayout";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -13,6 +13,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.get("reason") === "expired";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -57,7 +59,7 @@ export default function Login() {
             required
           />
         </div>
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error || (sessionExpired && "Your session ended — please sign in again.")} />
         <button type="submit" className="btn-primary" disabled={loading || !email || !password}>
           {loading ? <LoadingSpinner size="sm" /> : "Sign in"}
         </button>

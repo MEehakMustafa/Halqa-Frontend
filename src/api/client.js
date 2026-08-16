@@ -68,7 +68,7 @@ client.interceptors.response.use(
     } catch {
       // refresh token is expired/revoked too -> back to login
       clearTokens();
-      window.location.href = "/login";
+      window.location.href = "/login?reason=expired";
       return Promise.reject(err);
     }
   }
@@ -82,12 +82,57 @@ const ERROR_CODE_MESSAGES = {
   GENDER_MISMATCH: "This circle isn't open to your gender.",
 };
 
+// Human-readable labels for fields that show up in Pydantic validation errors.
+const FIELD_LABELS = {
+  target_days: "Target days",
+};
+
+// A single ge/le violation only carries the bound it broke (e.g. ctx.ge=1),
+// not the field's full valid range, so fields with a known two-sided range
+// get a canned message instead of a one-sided "must be 1 or more".
+const FIELD_RANGE_MESSAGES = {
+  target_days: "Target days should be between 1 and 3650",
+};
+
+function fieldLabel(loc) {
+  const field = loc?.[loc.length - 1];
+  if (typeof field !== "string") return "This field";
+  return FIELD_LABELS[field] || field.charAt(0).toUpperCase() + field.slice(1).replace(/_/g, " ");
+}
+
+/** Turn one FastAPI/Pydantic v2 validation error into plain English. Unknown
+ * `type`s (e.g. custom @field_validator ValueErrors) fall back to the
+ * backend's own msg, stripped of Pydantic's "Value error, " prefix. */
+function friendlyValidationMessage(d) {
+  const field = d.loc?.[d.loc.length - 1];
+  const label = fieldLabel(d.loc);
+  const ctx = d.ctx || {};
+  switch (d.type) {
+    case "greater_than_equal":
+      return FIELD_RANGE_MESSAGES[field] || `${label} must be ${ctx.ge} or more`;
+    case "less_than_equal":
+      return FIELD_RANGE_MESSAGES[field] || `${label} must be ${ctx.le} or less`;
+    case "greater_than":
+      return FIELD_RANGE_MESSAGES[field] || `${label} must be more than ${ctx.gt}`;
+    case "less_than":
+      return FIELD_RANGE_MESSAGES[field] || `${label} must be less than ${ctx.lt}`;
+    case "string_too_short":
+      return `${label} must be at least ${ctx.min_length} character${ctx.min_length === 1 ? "" : "s"} long`;
+    case "string_too_long":
+      return `${label} must be ${ctx.max_length} characters or fewer`;
+    case "missing":
+      return `${label} is required`;
+    default:
+      return d.msg?.replace(/^Value error, /, "");
+  }
+}
+
 /** Turn any API error into a message a human can read. */
 export function apiErrorMessage(err) {
   const detail = err.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    return detail.map((d) => d.msg?.replace(/^Value error, /, "")).join(". ");
+    return detail.map(friendlyValidationMessage).join(". ");
   }
   // structured detail: { code, message } — the backend's message is already
   // context-specific (e.g. GENDER_REQUIRED reads differently for a join vs.
