@@ -1,24 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PrayerTimeStrip from "../components/prayer/PrayerTimeStrip";
-import SinglePrayerCircle from "../components/prayer/SinglePrayerCircle";
-import AllFiveCircle from "../components/prayer/AllFiveCircle";
+import PrayerCircleDay from "../components/prayer/PrayerCircleDay";
 import ErrorMessage from "../components/common/ErrorMessage";
 import { getMyHalaqas } from "../api/halaqas";
 import { getPrayerDayState, getMyPrayerTimes } from "../api/prayer";
 import { apiErrorMessage } from "../api/client";
-import { circlePrayers, isSinglePrayerMode } from "../utils/prayer";
+import { circleNeedsYou, circlePrayers, isSinglePrayerMode } from "../utils/prayer";
 import { useAuthStore } from "../store/authStore";
 
 /**
- * Home is the circle you're accountable to, today.
+ * Home is every circle you're accountable to, today — one compact row each.
  *
- * The prayer-time strip is per-member (one location, one clock), so it sits
- * once at the top. Each prayer circle then gets its own block below — most
- * members have exactly one, which is the case the prototype draws.
+ * There is no batched endpoint for "today's state across my circles": GET
+ * /me/halaqas returns membership rows only (name, mode, member count — see
+ * schemas/halaqa.py), no prayer-day-state or streak. Each circle's state,
+ * including circle_streak/personal_streak, is server-computed per halaqa by
+ * GET /halaqas/{id}/prayer-day-state (require_member gates it per circle),
+ * so N circles cost N calls; loadCircles fires them with Promise.all rather
+ * than in series.
  *
- * A circle's mode picks its block: single-prayer gets one large target,
- * all-five gets the five-row panel that credits the day at 4 of 5.
+ * Rows are ranked by circleNeedsYou(): a circle still waiting on you — not
+ * yet earned today, window still open — sorts above one you've already
+ * settled or can no longer affect. Ties keep their original order (each
+ * bucket built with filter(), which preserves it) rather than falling back
+ * to alphabetical or join-date, on the theory that what still needs you is
+ * more useful at a glance than either.
  */
 export default function Home() {
   const user = useAuthStore((s) => s.user);
@@ -58,10 +65,21 @@ export default function Home() {
     })();
   }, []);
 
-  // the strip highlights the prayer the first single-prayer circle observes
-  const focusCircle = circles?.find(
-    ({ halaqa, dayState }) => dayState && isSinglePrayerMode(halaqa.prayer_mode)
-  );
+  const orderedCircles = useMemo(() => {
+    const loaded = (circles ?? []).filter((c) => c.dayState);
+    const needsYou = loaded.filter((c) =>
+      circleNeedsYou(c.halaqa, c.dayState, user?.id, user?.timezone)
+    );
+    const settled = loaded.filter(
+      (c) => !circleNeedsYou(c.halaqa, c.dayState, user?.id, user?.timezone)
+    );
+    return [...needsYou, ...settled];
+  }, [circles, user?.id, user?.timezone]);
+
+  // the strip highlights the prayer the first single-prayer circle observes;
+  // with several circles in different modes this is necessarily a pick, not
+  // a synthesis — the strip has one row of five prayers, not one per circle
+  const focusCircle = orderedCircles.find(({ halaqa }) => isSinglePrayerMode(halaqa.prayer_mode));
   const focusPrayer = focusCircle ? circlePrayers(focusCircle.halaqa.prayer_mode)[0] : null;
   const focusPrayed = Boolean(
     focusCircle?.dayState.members.find((m) => m.user_id === user?.id)?.checked_in
@@ -88,9 +106,8 @@ export default function Home() {
 
         {!circles && (
           <div className="max-w-[560px] animate-pulse space-y-3">
-            <div className="h-6 w-56 bg-raise" />
-            <div className="h-3 w-72 bg-raise" />
-            <div className="h-40 bg-raise" />
+            <div className="h-5 w-56 bg-raise" />
+            <div className="h-5 w-72 bg-raise" />
           </div>
         )}
 
@@ -103,34 +120,19 @@ export default function Home() {
           </div>
         )}
 
-        <div className="space-y-10">
-          {circles?.map(({ halaqa, dayState }) => {
-            if (!dayState) return null;
-
-            if (isSinglePrayerMode(halaqa.prayer_mode)) {
-              return (
-                <SinglePrayerCircle
-                  key={halaqa.id}
-                  halaqa={halaqa}
-                  dayState={dayState}
-                  currentUserId={user?.id}
-                  timezone={user?.timezone}
-                  onCheckedIn={loadCircles}
-                />
-              );
-            }
-
-            return (
-              <AllFiveCircle
-                key={halaqa.id}
+        <div className="max-w-[560px] divide-y divide-hair">
+          {orderedCircles.map(({ halaqa, dayState }) => (
+            <div key={halaqa.id} className="py-4 first:pt-0 last:pb-0">
+              <PrayerCircleDay
                 halaqa={halaqa}
                 dayState={dayState}
                 currentUserId={user?.id}
                 timezone={user?.timezone}
                 onCheckedIn={loadCircles}
+                mode="compact"
               />
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
     </div>

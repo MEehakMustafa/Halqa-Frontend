@@ -61,6 +61,38 @@ export function dayWindowClosed(prayerMode, timezone) {
   return windowClosed(circlePrayers(prayerMode)[0], timezone);
 }
 
+/**
+ * Has this member already earned today, in this circle?
+ *
+ * `checked_in` on a PrayerDayMemberState is computed server-side as
+ * len(done & required) >= needed — already "earned the day", not "checked in
+ * at least one prayer" — for both fajr_only and all_five. So this is a
+ * one-line lookup, not a re-derivation of PRAYERS_NEEDED client-side.
+ */
+export function memberEarnedToday(dayState, userId) {
+  const m = dayState.members.find((x) => x.user_id === userId);
+  return Boolean(m?.checked_in || m?.shielded);
+}
+
+/**
+ * Does this circle still have something to ask of this member right now?
+ *
+ * False once they've earned the day (or a shield covers it), and false once
+ * the window has shut — a closed window is nothing to act on, whatever the
+ * outcome. Used to rank Home's compact rows: a circle still waiting on you
+ * belongs above one you've already settled or can no longer affect today.
+ */
+export function circleNeedsYou(halaqa, dayState, userId, timezone) {
+  if (memberEarnedToday(dayState, userId)) return false;
+  return !dayWindowClosed(halaqa.prayer_mode, timezone);
+}
+
+/** First prayer in `prayers` order that isn't done and isn't closed, or null
+ *  if none remain — the one thing a compact row can still offer to mark. */
+export function nextActionablePrayer(prayers, done, closed) {
+  return prayers.find((p) => !done.has(p) && !closed.has(p)) ?? null;
+}
+
 /** Mirrors the backend's FAJR_CLOSE = 09:00, evaluated on the member's clock. */
 export function windowClosed(prayer, timezone) {
   if (prayer !== "fajr") return false; // other prayers close at local midnight
