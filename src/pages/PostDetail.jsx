@@ -17,12 +17,18 @@ import { useAuthStore } from "../store/authStore";
 
 function BrowseButton() {
   return (
-    <Link
-      to="/halaqas"
-      className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-background transition hover:bg-primary-hover"
-    >
-      Browse halaqas
+    <Link to="/halaqas" className="btn-ghost inline-block">
+      Find another circle
     </Link>
+  );
+}
+
+/** Every branch of this page sits in the same frame. */
+function Page({ children, className = "" }) {
+  return (
+    <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className={`mx-auto max-w-[860px] ${className}`}>{children}</div>
+    </div>
   );
 }
 
@@ -113,63 +119,61 @@ export default function PostDetail() {
 
   if (notFound) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <Page>
         <EmptyState
-          icon="🌫️"
           message="This post doesn't exist — it may have been removed."
           action={<BrowseButton />}
         />
-      </div>
+      </Page>
     );
   }
 
   if (forbidden) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <Page>
         <EmptyState
-          icon="🔒"
-          message="This post is inside a private halaqa. Join it to take part."
+          message="This post is inside a private circle. Join it to take part."
           action={<BrowseButton />}
         />
-      </div>
+      </Page>
     );
   }
 
   if (error) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <Page>
         <ErrorMessage message={error} />
-      </div>
+      </Page>
     );
   }
 
   if (!post) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+      <Page className="space-y-4">
         <SkeletonCard lines={4} />
         <SkeletonList count={3} lines={2} />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
-      <nav className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
-        <Link to="/home" className="transition hover:text-text-primary">Home</Link>
+    <Page className="max-w-[560px] space-y-6">
+      <nav className="flex flex-wrap items-center gap-1.5 text-[11px] text-mute" aria-label="Breadcrumb">
+        <Link to="/home" className="transition-colors hover:text-ink">Home</Link>
         <span aria-hidden="true">→</span>
-        <Link to={`/halaqas/${post.halaqa_id}`} className="transition hover:text-text-primary">
+        <Link to={`/halaqas/${post.halaqa_id}`} className="transition-colors hover:text-ink">
           {post.halaqa_name}
         </Link>
         <span aria-hidden="true">→</span>
-        <span className="text-text-secondary">Post</span>
+        <span className="text-soft">Post</span>
       </nav>
 
-      <article className="rounded-xl border border-border bg-surface p-6">
+      <article className="panel p-[18px]">
         <header className="flex items-center gap-3">
           <Avatar name={post.author_name} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{post.author_name}</p>
-            <p className="text-xs text-text-muted">
+            <p className="truncate font-serif text-sm text-ink">{post.author_name}</p>
+            <p className="text-[11px] text-mute">
               {timeAgo(post.created_at)}
               {post.edited_at ? " · edited" : ""}
             </p>
@@ -187,7 +191,7 @@ export default function PostDetail() {
           <form onSubmit={handleSave} className="mt-4">
             <textarea
               rows={4}
-              className="input resize-none"
+              className="field resize-none"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={5000}
@@ -198,14 +202,14 @@ export default function PostDetail() {
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="min-h-[36px] rounded-full border border-border px-4 text-sm text-text-secondary transition hover:bg-raised"
+                className="min-h-[36px] rounded border border-edge px-4 text-[13px] text-mute transition-colors hover:text-ink"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !draft.trim()}
-                className="flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:opacity-60"
+                className="flex min-h-[36px] items-center gap-2 rounded border border-ink px-5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:opacity-60"
               >
                 {saving && <LoadingSpinner size="sm" />}
                 Save
@@ -213,24 +217,24 @@ export default function PostDetail() {
             </div>
           </form>
         ) : (
-          <p className="mt-4 whitespace-pre-wrap break-words text-[15px]">{post.content}</p>
+          <p className="mt-4 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{post.content}</p>
         )}
       </article>
 
       <Link
         to={`/halaqas/${post.halaqa_id}`}
-        className="inline-block text-sm text-primary transition hover:text-primary-hover"
+        className="inline-block text-[12.5px] text-ink underline underline-offset-2 transition-colors hover:text-soft"
       >
-        ← Back to {post.halaqa_name}
+        Back to {post.halaqa_name}
       </Link>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-          Comments ({comments?.length ?? 0})
+        <h2 className="text-[10px] uppercase tracking-label text-mute">
+          {comments?.length ?? 0} comment{comments?.length === 1 ? "" : "s"}
         </h2>
 
         {comments?.length === 0 && (
-          <EmptyState icon="💬" message="No comments yet. Be the first to respond." />
+          <EmptyState message="No one has responded yet. You could be the first." />
         )}
         {comments?.map((c) => (
           <CommentCard
@@ -252,14 +256,14 @@ export default function PostDetail() {
           />
         ) : (
           isMember !== null && (
-            <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
+            <p className="panel px-4 py-3 text-[12.5px] text-mute">
               <Link
                 to={`/halaqas/${post.halaqa_id}`}
-                className="font-medium text-primary hover:text-primary-hover"
+                className="text-ink underline underline-offset-2 hover:text-soft"
               >
                 Join {post.halaqa_name}
               </Link>{" "}
-              to comment.
+              to take part.
             </p>
           )
         )}
@@ -278,6 +282,6 @@ export default function PostDetail() {
         deleting={deleting}
         error={deleteError}
       />
-    </div>
+    </Page>
   );
 }
