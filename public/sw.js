@@ -31,3 +31,37 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
+
+// Prayer reminders from jobs/send_reminders.py (backend) — payload shape is
+// { title, body, url }, see core/push.py.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    // non-JSON payload; fall back to the defaults below
+  }
+
+  const title = data.title || "Halaqa";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: data.url || "/home" },
+    })
+  );
+});
+
+// Focus an existing tab on the target page if one's open, otherwise open one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "/home";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((allClients) => {
+      const existing = allClients.find((c) => new URL(c.url).pathname === url);
+      if (existing) return existing.focus();
+      return self.clients.openWindow(url);
+    })
+  );
+});

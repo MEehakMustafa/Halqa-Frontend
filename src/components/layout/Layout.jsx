@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import MobileTopBar from "./MobileTopBar";
+import PushSubscriptionManager from "../common/PushSubscriptionManager";
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -18,6 +19,9 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
+      {/* subscribes to push after install — needs an authenticated request,
+          so it lives here rather than at the top of App.jsx like InstallPrompt */}
+      <PushSubscriptionManager />
     </div>
   );
 }
