@@ -5,6 +5,7 @@ import LoadingSpinner from "../common/LoadingSpinner";
 import GenderPromptModal from "./GenderPromptModal";
 import { createHalaqa } from "../../api/halaqas";
 import { apiErrorMessage } from "../../api/client";
+import { prayerLabel } from "../../utils/prayer";
 
 export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
   const [name, setName] = useState("");
@@ -66,7 +67,7 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
             id="halaqa-name"
             type="text"
             className="input"
-            placeholder="e.g. Fajr Accountability"
+            placeholder={`e.g. ${prayerLabel("fajr")} Accountability`}
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
@@ -113,7 +114,7 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
             onChange={(e) => setPrayerMode(e.target.value)}
           >
             <option value="">Off</option>
-            <option value="fajr_only">Fajr only</option>
+            <option value="fajr_only">{prayerLabel("fajr")} only</option>
             <option value="all_five">All five prayers</option>
           </select>
         </div>
