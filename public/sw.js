@@ -20,6 +20,14 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
+  // This SW manages only the app's own static shell — never the backend API
+  // (a different origin/server entirely). Replaying a cross-origin Request
+  // object through fetch() here throws "TypeError: Failed to fetch" in some
+  // browser contexts, so cross-origin requests are left untouched: no
+  // event.respondWith() means the browser handles them natively, same as if
+  // no service worker existed.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
+
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request).catch(() => caches.match("/index.html"))
