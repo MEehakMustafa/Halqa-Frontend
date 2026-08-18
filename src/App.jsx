@@ -9,6 +9,7 @@ import Profile from "./pages/Profile";
 import PostDetail from "./pages/PostDetail";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/layout/Layout";
+import InstallPrompt from "./components/common/InstallPrompt";
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
+      <InstallPrompt />
     </BrowserRouter>
   );
 }

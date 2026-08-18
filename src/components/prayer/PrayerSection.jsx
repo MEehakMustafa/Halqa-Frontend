@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import ErrorMessage from "../common/ErrorMessage";
-import PrayerCheckInCard from "./PrayerCheckInCard";
-import PrayerStreaks from "./PrayerStreaks";
-import PrayerMemberGrid from "./PrayerMemberGrid";
+import PrayerCircleDay from "./PrayerCircleDay";
 import { getPrayerDayState } from "../../api/prayer";
 import { apiErrorMessage } from "../../api/client";
 import { useAuthStore } from "../../store/authStore";
 
-/** Full prayer experience for a circle's detail page: check-in card, circle
- * streak/shield, and the member day-grid — all backed by one shared fetch
- * of prayer-day-state so a check-in refresh keeps everything in sync. */
+/** Fetches one circle's prayer-day-state and renders the full view — check-in
+ * target(s), roster, streaks — reloading on every check-in so the roster and
+ * streaks stay in sync with what was just marked. */
 export default function PrayerSection({ halaqa }) {
   const user = useAuthStore((s) => s.user);
   const [dayState, setDayState] = useState(null);
@@ -30,32 +28,26 @@ export default function PrayerSection({ halaqa }) {
   }, [load]);
 
   if (error) {
+    return <ErrorMessage message={error} />;
+  }
+
+  if (!dayState) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-5">
-        <ErrorMessage message={error} />
+      <div className="max-w-[560px] animate-pulse space-y-3">
+        <div className="h-16 bg-raise" />
+        <div className="h-24 bg-raise" />
       </div>
     );
   }
 
-  const mine = dayState && user ? dayState.members.find((m) => m.user_id === user.id) : null;
-
   return (
-    <div className="space-y-4">
-      <PrayerCheckInCard
-        halaqaId={halaqa.id}
-        prayerMode={halaqa.prayer_mode}
-        prayersDone={mine?.prayers}
-        timezone={user?.timezone}
-        onCheckedIn={load}
-      />
-      {dayState && (
-        <PrayerStreaks
-          circleStreak={dayState.circle_streak}
-          personalStreak={dayState.personal_streak}
-          shieldAvailable={dayState.shield_available}
-        />
-      )}
-      {dayState && <PrayerMemberGrid members={dayState.members} currentUserId={user?.id} />}
-    </div>
+    <PrayerCircleDay
+      halaqa={halaqa}
+      dayState={dayState}
+      currentUserId={user?.id}
+      timezone={user?.timezone}
+      onCheckedIn={load}
+      mode="full"
+    />
   );
 }

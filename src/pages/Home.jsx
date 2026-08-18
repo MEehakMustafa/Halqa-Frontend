@@ -1,129 +1,140 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import PostCard from "../components/posts/PostCard";
-import GoalsWidget from "../components/home/GoalsWidget";
-import PrayerWidget from "../components/home/PrayerWidget";
-import DiscoverWidget from "../components/home/DiscoverWidget";
-import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
-import EmptyState from "../components/common/EmptyState";
+import PrayerTimeStrip from "../components/prayer/PrayerTimeStrip";
+import PrayerCircleDay from "../components/prayer/PrayerCircleDay";
 import ErrorMessage from "../components/common/ErrorMessage";
-import LoadingSpinner from "../components/common/LoadingSpinner";
-import { SkeletonList } from "../components/common/Skeleton";
-import { getFeed, deletePost } from "../api/posts";
+import { getMyHalaqas } from "../api/halaqas";
+import { getPrayerDayState, getMyPrayerTimes } from "../api/prayer";
 import { apiErrorMessage } from "../api/client";
+import { circleNeedsYou, circlePrayers, isSinglePrayerMode } from "../utils/prayer";
 import { useAuthStore } from "../store/authStore";
 
-const PAGE_SIZE = 20;
-
+/**
+ * Home is every circle you're accountable to, today — one compact row each.
+ *
+ * There is no batched endpoint for "today's state across my circles": GET
+ * /me/halaqas returns membership rows only (name, mode, member count — see
+ * schemas/halaqa.py), no prayer-day-state or streak. Each circle's state,
+ * including circle_streak/personal_streak, is server-computed per halaqa by
+ * GET /halaqas/{id}/prayer-day-state (require_member gates it per circle),
+ * so N circles cost N calls; loadCircles fires them with Promise.all rather
+ * than in series.
+ *
+ * Rows are ranked by circleNeedsYou(): a circle still waiting on you — not
+ * yet earned today, window still open — sorts above one you've already
+ * settled or can no longer affect. Ties keep their original order (each
+ * bucket built with filter(), which preserves it) rather than falling back
+ * to alphabetical or join-date, on the theory that what still needs you is
+ * more useful at a glance than either.
+ */
 export default function Home() {
   const user = useAuthStore((s) => s.user);
-  const [posts, setPosts] = useState(null); // null = first load in flight
+  const [circles, setCircles] = useState(null); // null = first load in flight
+  const [times, setTimes] = useState(null);
+  const [needsLocation, setNeedsLocation] = useState(false);
   const [error, setError] = useState(null);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState(null);
 
-  const loadFeed = useCallback(async (pageNum) => {
+  const loadCircles = useCallback(async () => {
     try {
-      const data = await getFeed(pageNum, PAGE_SIZE);
-      setHasMore(data.length === PAGE_SIZE);
-      setPosts((prev) => (pageNum === 1 ? data : [...(prev ?? []), ...data]));
-      setPage(pageNum);
+      const all = await getMyHalaqas(1, 50);
+      const prayerCircles = all.filter((h) => h.prayer_mode);
+      const states = await Promise.all(
+        prayerCircles.map((h) => getPrayerDayState(h.id).catch(() => null))
+      );
+      setCircles(prayerCircles.map((h, i) => ({ halaqa: h, dayState: states[i] })));
       setError(null);
     } catch (err) {
+      setCircles([]);
       setError(apiErrorMessage(err));
     }
   }, []);
 
   useEffect(() => {
-    loadFeed(1);
-  }, [loadFeed]);
+    loadCircles();
+  }, [loadCircles]);
 
-  async function loadMore() {
-    setLoadingMore(true);
-    await loadFeed(page + 1);
-    setLoadingMore(false);
-  }
+  useEffect(() => {
+    (async () => {
+      try {
+        setTimes(await getMyPrayerTimes());
+        setNeedsLocation(false);
+      } catch (err) {
+        // not an error state — the member simply hasn't picked a city
+        if (err.response?.data?.detail?.code === "LOCATION_NOT_SET") setNeedsLocation(true);
+      }
+    })();
+  }, []);
 
-  async function confirmDelete() {
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await deletePost(deleteTarget.id);
-      setPosts((ps) => ps.filter((p) => p.id !== deleteTarget.id));
-      setDeleteTarget(null);
-    } catch (err) {
-      setDeleteError(apiErrorMessage(err));
-    } finally {
-      setDeleting(false);
-    }
-  }
+  const orderedCircles = useMemo(() => {
+    const loaded = (circles ?? []).filter((c) => c.dayState);
+    const needsYou = loaded.filter((c) =>
+      circleNeedsYou(c.halaqa, c.dayState, user?.id, user?.timezone)
+    );
+    const settled = loaded.filter(
+      (c) => !circleNeedsYou(c.halaqa, c.dayState, user?.id, user?.timezone)
+    );
+    return [...needsYou, ...settled];
+  }, [circles, user?.id, user?.timezone]);
+
+  // the strip highlights the prayer the first single-prayer circle observes;
+  // with several circles in different modes this is necessarily a pick, not
+  // a synthesis — the strip has one row of five prayers, not one per circle
+  const focusCircle = orderedCircles.find(({ halaqa }) => isSinglePrayerMode(halaqa.prayer_mode));
+  const focusPrayer = focusCircle ? circlePrayers(focusCircle.halaqa.prayer_mode)[0] : null;
+  const focusPrayed = Boolean(
+    focusCircle?.dayState.members.find((m) => m.user_id === user?.id)?.checked_in
+  );
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 p-4 md:p-6 lg:grid-cols-3">
-      {/* main feed */}
-      <div className="space-y-4 lg:col-span-2">
-        <h1 className="text-lg font-semibold">Your Halaqas</h1>
+    <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className="mx-auto max-w-[860px]">
+        {times && (
+          <PrayerTimeStrip times={times} focusPrayer={focusPrayer} prayed={focusPrayed} />
+        )}
+
+        {needsLocation && (
+          <p className="mb-[22px] max-w-[560px] rounded-sharp border border-hair px-4 py-3 text-[12.5px] text-mute">
+            Set your city on your{" "}
+            <Link to="/profile" className="text-soft underline underline-offset-2 hover:text-ink">
+              profile
+            </Link>{" "}
+            to see today's prayer times.
+          </p>
+        )}
 
         {error && <ErrorMessage message={error} />}
-        {!posts && !error && <SkeletonList count={3} lines={3} />}
-        {posts?.length === 0 && (
-          <EmptyState
-            icon="🕌"
-            message="Join a halaqa to see posts here."
-            action={
-              <Link
-                to="/halaqas"
-                className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-background transition hover:bg-primary-hover"
-              >
-                Find your circle
-              </Link>
-            }
-          />
+
+        {!circles && (
+          <div className="max-w-[560px] animate-pulse space-y-3">
+            <div className="h-5 w-56 bg-raise" />
+            <div className="h-5 w-72 bg-raise" />
+          </div>
         )}
 
-        {posts?.map((post) => (
-          <PostCard
-            key={post.id}
-            post={post}
-            canEdit={user?.id === post.author_id}
-            canDelete={user?.id === post.author_id}
-            onUpdated={(p) => setPosts((ps) => ps.map((x) => (x.id === p.id ? p : x)))}
-            onDelete={(p) => { setDeleteError(null); setDeleteTarget(p); }}
-          />
-        ))}
-
-        {hasMore && (
-          <button
-            onClick={loadMore}
-            disabled={loadingMore}
-            className="mx-auto flex min-h-[44px] items-center gap-2 rounded-full border border-border px-5 text-sm text-text-secondary transition hover:bg-raised hover:text-text-primary disabled:opacity-60"
-          >
-            {loadingMore && <LoadingSpinner size="sm" />}
-            Load more
-          </button>
+        {circles?.length === 0 && (
+          <div className="max-w-[560px] rounded-sharp border border-dashed border-edge p-[34px] text-center">
+            <p className="mb-1.5 text-sm text-soft">You're not in a prayer circle yet.</p>
+            <Link to="/halaqas" className="text-[13px] text-soft underline underline-offset-2 hover:text-ink">
+              Find your circle
+            </Link>
+          </div>
         )}
-      </div>
 
-      {/* right column */}
-      <div className="space-y-4">
-        <PrayerWidget />
-        <GoalsWidget />
-        <DiscoverWidget onJoined={() => loadFeed(1)} />
+        <div className="max-w-[560px] divide-y divide-hair">
+          {orderedCircles.map(({ halaqa, dayState }) => (
+            <div key={halaqa.id} className="py-4 first:pt-0 last:pb-0">
+              <PrayerCircleDay
+                halaqa={halaqa}
+                dayState={dayState}
+                currentUserId={user?.id}
+                timezone={user?.timezone}
+                onCheckedIn={loadCircles}
+                mode="compact"
+              />
+            </div>
+          ))}
+        </div>
       </div>
-
-      <ConfirmDeleteModal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
-        title="Delete post"
-        message="Delete this post? Its comments will be removed too."
-        deleting={deleting}
-        error={deleteError}
-      />
     </div>
   );
 }

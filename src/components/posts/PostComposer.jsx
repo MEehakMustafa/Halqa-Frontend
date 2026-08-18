@@ -25,9 +25,9 @@ export default function PostComposer({ halaqaId, onPosted }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-surface p-4">
+    <form onSubmit={handleSubmit} className="panel p-4">
       <textarea
-        className="input min-h-[80px] resize-y border-0 bg-transparent px-0 py-0 focus:ring-0"
+        className="min-h-[80px] w-full resize-y bg-transparent text-[13.5px] text-ink placeholder:text-mute focus:outline-none"
         placeholder="Share a reflection with your circle…"
         value={content}
         onChange={(e) => setContent(e.target.value)}
@@ -38,7 +38,7 @@ export default function PostComposer({ halaqaId, onPosted }) {
         <button
           type="submit"
           disabled={loading || !content.trim()}
-          className="ml-auto flex items-center gap-2 rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="ml-auto flex items-center gap-2 rounded border border-ink px-5 py-1.5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading && <LoadingSpinner size="sm" />}
           Post

@@ -43,10 +43,10 @@ export default function CommentCard({
   return (
     <div className="flex gap-3">
       <Avatar name={comment.author_name} size="sm" />
-      <div className="min-w-0 flex-1 rounded-xl bg-surface px-4 py-3">
+      <div className="min-w-0 flex-1 rounded-sharp border border-hair bg-raise px-4 py-3">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs text-text-muted">
-            <span className="font-medium text-text-primary">{comment.author_name}</span>
+          <p className="text-[11px] text-mute">
+            <span className="font-serif text-ink">{comment.author_name}</span>
             {" · "}
             {timeAgo(comment.created_at)}
             {comment.edited_at ? " · edited" : ""}
@@ -64,7 +64,7 @@ export default function CommentCard({
           <form onSubmit={handleSave} className="mt-2">
             <textarea
               rows={2}
-              className="input resize-none text-sm"
+              className="field resize-none text-sm"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={2000}
@@ -75,14 +75,14 @@ export default function CommentCard({
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="min-h-[36px] rounded-full border border-border px-4 text-sm text-text-secondary transition hover:bg-raised"
+                className="min-h-[36px] rounded border border-edge px-4 text-[13px] text-mute transition-colors hover:text-ink"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !draft.trim()}
-                className="flex min-h-[36px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-background transition hover:bg-primary-hover disabled:opacity-60"
+                className="flex min-h-[36px] items-center gap-2 rounded border border-ink px-5 text-[13px] font-semibold text-ink transition-opacity hover:opacity-80 disabled:opacity-60"
               >
                 {saving && <LoadingSpinner size="sm" />}
                 Save

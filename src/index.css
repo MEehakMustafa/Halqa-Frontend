@@ -4,12 +4,43 @@
 
 @layer base {
   body {
-    @apply bg-background font-sans text-text-primary antialiased;
+    @apply bg-ground font-sans text-ink antialiased;
     line-height: 1.6;
   }
 }
 
 @layer components {
+  /* ---- redesign primitives -------------------------------------------
+     Repeated across the redesigned screens. Colours come from the tokens
+     in tailwind.config.js — never a literal here either. Accent appears
+     in exactly one of these (.btn-accent), because that button is the
+     "I prayed" action; every other control is ghost or plain. */
+  .seclabel {
+    @apply mb-2.5 mt-6 text-[10px] uppercase tracking-label text-mute first:mt-0;
+  }
+  .btn-accent {
+    @apply rounded bg-accent px-[26px] py-3 text-sm font-semibold tracking-[0.01em]
+      text-accent-ink transition-opacity hover:opacity-90 active:opacity-80
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply rounded border border-edge px-4 py-2 text-[12.5px] font-medium text-ink
+      transition-colors hover:bg-raise disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply cursor-default rounded border border-edge px-[26px] py-3 text-sm text-mute;
+  }
+  .field {
+    @apply w-full rounded border border-hair bg-well px-3 py-2.5 text-[13.5px]
+      text-ink placeholder:text-mute focus:border-accent focus:outline-none;
+  }
+  .fieldlabel {
+    @apply mb-1.5 block text-[11px] uppercase tracking-tag text-mute;
+  }
+  .panel {
+    @apply rounded-sharp border border-hair bg-raise;
+  }
+
   .input {
     @apply w-full rounded-xl border border-border bg-background px-4 py-2.5 text-text-primary
       placeholder:text-text-muted transition

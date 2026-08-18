@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import GoalCard from "../components/goals/GoalCard";
+import GoalIntentionCard from "../components/goals/GoalIntentionCard";
 import GoalModal from "../components/goals/GoalModal";
 import Modal from "../components/common/Modal";
-import EmptyState from "../components/common/EmptyState";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
-import { SkeletonGrid } from "../components/common/Skeleton";
 import { getMyGoals, deleteGoal } from "../api/goals";
 import { getMyHalaqas, getHalaqaGoals } from "../api/halaqas";
 import { apiErrorMessage } from "../api/client";
@@ -74,84 +72,72 @@ export default function Goals() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-6">
-      {/* ── My Goals ── */}
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">My Goals</h2>
-          <button
-            onClick={() => setModalGoal(null)}
-            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-background transition hover:bg-primary-hover"
-          >
-            Add Goal
+    <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className="mx-auto max-w-[860px]">
+        <h1 className="font-serif text-[23px] leading-tight">My Goals</h1>
+        <p className="mb-[22px] mt-0.5 text-[12.5px] text-mute">
+          Intentions you're keeping, day by day
+        </p>
+
+        {/* ── your own intentions ── */}
+        <section>
+          <h2 className="seclabel">Yours</h2>
+
+          {myError && <ErrorMessage message={myError} />}
+          {!myGoals && !myError && (
+            <div className="max-w-[560px] animate-pulse space-y-3">
+              <div className="h-28 bg-raise" />
+              <div className="h-28 bg-raise" />
+            </div>
+          )}
+          {myGoals?.length === 0 && (
+            <p className="max-w-[560px] rounded-sharp border border-dashed border-edge p-[34px] text-center text-[13px] text-mute">
+              Nothing set yet. An intention is something you can keep, or not keep, each day.
+            </p>
+          )}
+          {myGoals?.map((goal) => (
+            <GoalIntentionCard
+              key={goal.id}
+              goal={goal}
+              isOwner
+              halaqaName={halaqaNames[goal.halaqa_id]}
+              timezone={user?.timezone}
+              onEdit={(g) => setModalGoal(g)}
+              onDelete={(g) => { setDeleteError(null); setDeleteTarget(g); }}
+            />
+          ))}
+
+          <button onClick={() => setModalGoal(null)} className="btn-ghost mt-2">
+            Set a new intention
           </button>
-        </div>
+        </section>
 
-        {myError && <ErrorMessage message={myError} />}
-        {!myGoals && !myError && <SkeletonGrid count={3} lines={3} />}
-        {myGoals?.length === 0 && (
-          <EmptyState
-            icon="🎯"
-            message="No goals yet."
-            action={
-              <button
-                onClick={() => setModalGoal(null)}
-                className="text-sm font-medium text-primary transition hover:text-primary-hover"
-              >
-                Set your first intention →
-              </button>
-            }
-          />
-        )}
-        {myGoals?.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {myGoals.map((goal) => (
-              <GoalCard
-                key={goal.id}
-                goal={goal}
-                isOwner
-                showMenu
-                halaqaName={halaqaNames[goal.halaqa_id]}
-                onEdit={(g) => setModalGoal(g)}
-                onDelete={(g) => { setDeleteError(null); setDeleteTarget(g); }}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* ── Halaqa goals I'm tracking ── */}
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Halaqa Goals I'm Tracking</h2>
-        {trackedError && <ErrorMessage message={trackedError} />}
-        {!tracked && !trackedError && <SkeletonGrid count={3} lines={3} />}
-        {tracked?.length === 0 && (
-          <EmptyState icon="🤝" message="Goals shared in your halaqas will appear here." />
-        )}
+        {/* ── goals shared into your circles ── */}
         {tracked?.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section>
+            <h2 className="seclabel">From your halaqas</h2>
+            {trackedError && <ErrorMessage message={trackedError} />}
             {tracked.map((goal) => (
-              <GoalCard
+              <GoalIntentionCard
                 key={goal.id}
                 goal={goal}
                 isOwner={false}
-                showMenu={false}
                 halaqaName={goal.halaqaName}
+                timezone={user?.timezone}
               />
             ))}
-          </div>
+          </section>
         )}
-      </section>
 
-      <GoalModal
-        isOpen={modalGoal !== undefined}
-        onClose={() => setModalGoal(undefined)}
-        onSaved={handleSaved}
-        goal={modalGoal ?? null}
-        halaqas={halaqas}
-      />
+        <GoalModal
+          isOpen={modalGoal !== undefined}
+          onClose={() => setModalGoal(undefined)}
+          onSaved={handleSaved}
+          goal={modalGoal ?? null}
+          halaqas={halaqas}
+        />
 
-      <Modal
+        <Modal
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         title="Delete goal"
@@ -176,8 +162,9 @@ export default function Goals() {
             {deleting && <LoadingSpinner size="sm" />}
             Delete
           </button>
-        </div>
-      </Modal>
+          </div>
+        </Modal>
+      </div>
     </div>
   );
 }

@@ -23,9 +23,18 @@ import {
 import { getGoalStats } from "../api/goals";
 import { deletePost } from "../api/posts";
 import { apiErrorMessage } from "../api/client";
+import { circlePrayers, prayerLabel } from "../utils/prayer";
 import { useAuthStore } from "../store/authStore";
 
 const PAGE_SIZE = 20;
+
+/** "Fajr · " / "All five · " / "" — the bar the circle keeps, stated up front. */
+function modeLabel(prayerMode) {
+  if (!prayerMode) return "";
+  return prayerMode === "all_five"
+    ? "All five · "
+    : `${prayerLabel(circlePrayers(prayerMode)[0])} · `;
+}
 
 /* ── Posts tab ──────────────────────────────────────────── */
 
@@ -79,10 +88,7 @@ function PostsTab({ halaqa, isMember }) {
 
   if (forbidden) {
     return (
-      <EmptyState
-        icon="🔒"
-        message="This halaqa is private. Join to see what's shared inside."
-      />
+      <EmptyState message="This circle is private. Join it to see what's shared inside." />
     );
   }
 
@@ -91,15 +97,15 @@ function PostsTab({ halaqa, isMember }) {
       {isMember ? (
         <PostComposer halaqaId={halaqa.id} onPosted={(post) => setPosts((p) => [post, ...(p ?? [])])} />
       ) : (
-        <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
-          Join this halaqa to post.
+        <p className="panel px-4 py-3 text-[12.5px] text-mute">
+          Join this circle to share a reflection.
         </p>
       )}
 
       {error && <ErrorMessage message={error} />}
       {!posts && !error && <SkeletonList count={3} lines={3} />}
       {posts?.length === 0 && (
-        <EmptyState icon="🌱" message="No posts yet. Start the conversation." />
+        <EmptyState message="Nothing shared yet. Say the first thing." />
       )}
 
       {posts?.map((post) => (
@@ -122,7 +128,7 @@ function PostsTab({ halaqa, isMember }) {
             setLoadingMore(false);
           }}
           disabled={loadingMore}
-          className="mx-auto flex min-h-[44px] items-center gap-2 rounded-full border border-border px-5 text-sm text-text-secondary transition hover:bg-raised hover:text-text-primary disabled:opacity-60"
+          className="btn-ghost mx-auto flex min-h-[44px] items-center gap-2"
         >
           {loadingMore && <LoadingSpinner size="sm" />}
           Load more
@@ -155,30 +161,30 @@ function HalaqaGoalCard({ goal }) {
   }, [goal.id]);
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-5">
+    <div className="panel px-[18px] py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-medium">{goal.title}</p>
-          <p className="text-xs text-text-muted">{goal.owner_name}</p>
+          <p className="truncate font-serif text-sm text-ink">{goal.title}</p>
+          <p className="mt-0.5 text-[11px] text-mute">{goal.owner_name}</p>
         </div>
         {stats ? (
           <StreakBadge streak={stats.current_streak} />
         ) : statsError ? (
-          <span className="text-xs text-error">{statsError}</span>
+          <span className="text-[11px] text-mute">{statsError}</span>
         ) : (
-          <span className="h-4 w-16 animate-pulse rounded bg-raised" />
+          <span className="h-4 w-16 animate-pulse bg-ground" />
         )}
       </div>
 
       {goal.target_days && stats && (
         <div className="mt-3">
-          <div className="h-1.5 overflow-hidden rounded-full bg-border">
+          <div className="h-1.5 overflow-hidden rounded-sm bg-edge">
             <div
-              className="h-full rounded-full bg-accent transition-all"
+              className="h-full bg-accent transition-all"
               style={{ width: `${Math.round((stats.completion_rate ?? 0) * 100)}%` }}
             />
           </div>
-          <p className="mt-1 font-mono text-xs text-text-muted">
+          <p className="mt-1 font-mono text-[11px] text-mute">
             {stats.total_checkins}/{goal.target_days} days
           </p>
         </div>
@@ -202,14 +208,16 @@ function GoalsTab({ halaqa }) {
   }, [halaqa.id]);
 
   if (forbidden) {
-    return <EmptyState icon="🔒" message="This halaqa is private. Join to see shared goals." />;
+    return <EmptyState message="This circle is private. Join it to see the goals shared inside." />;
   }
 
   return (
     <div className="space-y-4">
       {error && <ErrorMessage message={error} />}
       {!goals && !error && <SkeletonList count={2} lines={2} />}
-      {goals?.length === 0 && <EmptyState icon="🎯" message="No shared goals yet." />}
+      {goals?.length === 0 && (
+        <EmptyState message="No goal shared with the circle yet. Share one from My Goals." />
+      )}
       {goals?.map((goal) => (
         <HalaqaGoalCard key={goal.id} goal={goal} />
       ))}
@@ -270,89 +278,94 @@ export default function HalaqaDetail() {
 
   if (notFound) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className="mx-auto max-w-[860px]">
         <EmptyState
-          icon="🌫️"
-          message="This halaqa doesn't exist — it may have been removed."
+          message="This circle doesn't exist — it may have been removed."
           action={
-            <Link
-              to="/halaqas"
-              className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-background transition hover:bg-primary-hover"
-            >
-              Browse halaqas
+            <Link to="/halaqas" className="btn-ghost inline-block">
+              Find another circle
             </Link>
           }
         />
+      </div>
       </div>
     );
   }
 
   if (!halaqa) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
-        {error ? (
-          <ErrorMessage message={error} />
-        ) : (
-          <>
-            <SkeletonCard lines={4} />
-            <SkeletonList count={2} lines={3} />
-          </>
-        )}
+      <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+        <div className="mx-auto max-w-[860px] space-y-4">
+          {error ? (
+            <ErrorMessage message={error} />
+          ) : (
+            <>
+              <SkeletonCard lines={4} />
+              <SkeletonList count={2} lines={3} />
+            </>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
-      <header className="rounded-xl border border-border bg-surface p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{halaqa.name}</h1>
-              <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs text-text-secondary">
-                {halaqa.is_private ? "🔒 Private" : "🌍 Public"}
-              </span>
+    <div className="min-h-screen bg-ground px-[30px] py-[26px] text-ink">
+      <div className="mx-auto max-w-[860px]">
+        <header className="max-w-[560px] border-b border-hair pb-[22px]">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="font-serif text-[23px] leading-tight">{halaqa.name}</h1>
+              <p className="mt-0.5 text-[12.5px] text-mute">
+                {modeLabel(halaqa.prayer_mode)}
+                {halaqa.is_private ? "Private" : "Public"} · {halaqa.member_count} member
+                {halaqa.member_count === 1 ? "" : "s"}
+              </p>
+              {halaqa.description && (
+                <p className="mt-2.5 text-[12.5px] leading-relaxed text-soft">
+                  {halaqa.description}
+                </p>
+              )}
+              <p className="mt-2.5 text-[11px] text-mute">
+                Started by {halaqa.creator_name} ·{" "}
+                {new Date(halaqa.created_at).toLocaleDateString()}
+              </p>
             </div>
-            {halaqa.description && (
-              <p className="mt-2 text-text-secondary">{halaqa.description}</p>
-            )}
-            <p className="mt-3 text-xs text-text-muted">
-              {halaqa.member_count} member{halaqa.member_count === 1 ? "" : "s"} · Created by{" "}
-              {halaqa.creator_name} · {new Date(halaqa.created_at).toLocaleDateString()}
-            </p>
-          </div>
 
-          {isMember !== null && (
+            {isMember !== null && (
+              <button
+                onClick={toggleMembership}
+                disabled={busy}
+                className="btn-ghost flex shrink-0 items-center gap-2"
+              >
+                {busy && <LoadingSpinner size="sm" />}
+                {isMember ? "Leave" : "Join"}
+              </button>
+            )}
+          </div>
+          {error && <div className="mt-3"><ErrorMessage message={error} /></div>}
+        </header>
+
+        {/* Selection is an ink rail, the same treatment the sidebar nav uses —
+            "which tab am I on" is not prayed/earned/today, so it never takes
+            the accent. */}
+        <div className="mb-6 flex max-w-[560px] border-b border-hair">
+          {(halaqa.prayer_mode ? ["posts", "prayer", "questions", "goals"] : ["posts", "questions", "goals"]).map((t) => (
             <button
-              onClick={toggleMembership}
-              disabled={busy}
-              className={`flex shrink-0 items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition disabled:opacity-60 ${
-                isMember
-                  ? "border border-border text-text-secondary hover:border-error/50 hover:text-error"
-                  : "bg-primary text-background hover:bg-primary-hover"
+              key={t}
+              onClick={() => setTab(t)}
+              aria-current={tab === t ? "page" : undefined}
+              className={`min-h-[44px] px-4 text-[13px] capitalize transition-colors ${
+                tab === t
+                  ? "text-ink shadow-[inset_0_-2px_0_theme(colors.ink)]"
+                  : "text-mute hover:text-soft"
               }`}
             >
-              {busy && <LoadingSpinner size="sm" />}
-              {isMember ? "Leave" : "Join"}
+              {t}
             </button>
-          )}
+          ))}
         </div>
-        {error && <div className="mt-3"><ErrorMessage message={error} /></div>}
-      </header>
-
-      <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-        {(halaqa.prayer_mode ? ["posts", "prayer", "questions", "goals"] : ["posts", "questions", "goals"]).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`min-h-[44px] flex-1 rounded-lg py-2 text-sm font-medium capitalize transition ${
-              tab === t ? "bg-raised text-text-primary" : "text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
 
       {tab === "posts" ? (
         <>
@@ -363,8 +376,8 @@ export default function HalaqaDetail() {
         isMember ? (
           <PrayerSection halaqa={halaqa} />
         ) : (
-          <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary">
-            Join this halaqa to check in.
+          <p className="panel max-w-[560px] px-4 py-3 text-[12.5px] text-mute">
+            Join this circle to check in with it.
           </p>
         )
       ) : tab === "questions" ? (
@@ -380,8 +393,9 @@ export default function HalaqaDetail() {
         onDone={() => {
           setGenderPromptOpen(false);
           toggleMembership();
-        }}
-      />
+          }}
+        />
+      </div>
     </div>
   );
 }
