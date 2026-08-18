@@ -7,16 +7,7 @@ import { updateMe } from "../../api/auth";
 import { apiErrorMessage } from "../../api/client";
 import { cityLabel } from "../../data/cities";
 import { useAuthStore } from "../../store/authStore";
-
-const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
-
-const PRAYER_LABELS = {
-  fajr: "Fajr",
-  dhuhr: "Dhuhr",
-  asr: "Asr",
-  maghrib: "Maghrib",
-  isha: "Isha",
-};
+import { ALL_FIVE, prayerLabel } from "../../utils/prayer";
 
 // Mirrors core/prayer_times.CALCULATION_METHODS. KARACHI is the backend
 // default (NULL resolves to it) and suits Pakistan, so it is listed first.
@@ -125,7 +116,7 @@ export default function PrayerTimesCard() {
     <section className="panel max-w-[560px] px-[18px] pb-4 pt-1.5">
       {loading && (
         <div className="animate-pulse space-y-2 py-3">
-          {PRAYERS.map((p) => (
+          {ALL_FIVE.map((p) => (
             <div key={p} className="h-6 bg-ground" />
           ))}
         </div>
@@ -164,14 +155,14 @@ export default function PrayerTimesCard() {
 
       {!loading && times && !changingCity && (
         <>
-          {PRAYERS.map((prayer) => {
+          {ALL_FIVE.map((prayer) => {
             const nextDay = isNextDay(times[prayer], times.timezone, times.date);
             return (
               <div
                 key={prayer}
                 className="flex items-center justify-between border-b border-hair py-2.5 text-[13.5px] last:border-b-0"
               >
-                <span>{PRAYER_LABELS[prayer]}</span>
+                <span>{prayerLabel(prayer)}</span>
                 <span className="font-mono text-soft">
                   {formatTime(times[prayer], times.timezone)}
                   {nextDay && (
@@ -223,7 +214,7 @@ export default function PrayerTimesCard() {
               </div>
 
               <div>
-                <label htmlFor="madhab" className="fieldlabel">Madhab (affects Asr)</label>
+                <label htmlFor="madhab" className="fieldlabel">Madhab (affects {prayerLabel("asr")})</label>
                 <select
                   id="madhab"
                   className="field"
@@ -238,7 +229,7 @@ export default function PrayerTimesCard() {
               </div>
 
               <p className="text-[11px] leading-relaxed text-mute">
-                Hanafi puts Asr about an hour later than Shafi. Most of Pakistan follows Hanafi.
+                Hanafi puts {prayerLabel("asr")} about an hour later than Shafi. Most of Pakistan follows Hanafi.
               </p>
 
               {saving && <LoadingSpinner size="sm" />}

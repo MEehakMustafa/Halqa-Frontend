@@ -28,7 +28,7 @@ import { useAuthStore } from "../store/authStore";
 
 const PAGE_SIZE = 20;
 
-/** "Fajr · " / "All five · " / "" — the bar the circle keeps, stated up front. */
+/** "Fajar · " / "All five · " / "" — the bar the circle keeps, stated up front. */
 function modeLabel(prayerMode) {
   if (!prayerMode) return "";
   return prayerMode === "all_five"

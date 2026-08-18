@@ -11,9 +11,9 @@
 export const ALL_FIVE = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 
 export const PRAYER_LABELS = {
-  fajr: "Fajr",
-  dhuhr: "Dhuhr",
-  asr: "Asr",
+  fajr: "Fajar",
+  dhuhr: "Zuhar",
+  asr: "Asar",
   maghrib: "Maghrib",
   isha: "Isha",
 };
