@@ -18,10 +18,11 @@ function daysBetween(aKey, bKey) {
 /**
  * One intention, with its whole run laid out.
  *
- * Read-only when `isOwner` is false: circle goals show the owner's record so
- * the circle can see it, but only the owner can mark a day.
+ * Everyone tracking the goal marks their own day: a shared halaqa goal is
+ * joined by every member (each with their own streak), so `canCheckIn` is
+ * true for any participant. Only the owner sees the edit/delete menu.
  */
-export default function GoalIntentionCard({ goal, halaqaName, isOwner, timezone, onEdit, onDelete }) {
+export default function GoalIntentionCard({ goal, halaqaName, isOwner, canCheckIn = isOwner, timezone, onEdit, onDelete }) {
   const [checkinKeys, setCheckinKeys] = useState(null);
   const [stats, setStats] = useState(null);
   const [marking, setMarking] = useState(false);
@@ -65,7 +66,7 @@ export default function GoalIntentionCard({ goal, halaqaName, isOwner, timezone,
   const doneToday = Boolean(stats?.checked_in_today);
 
   return (
-    <div className={`panel mb-3 max-w-[560px] px-[18px] py-4 ${isOwner ? "" : "opacity-[0.82]"}`}>
+    <div className="panel mb-3 max-w-[560px] px-[18px] py-4">
       <div className="mb-3.5 flex items-start justify-between gap-3.5">
         <div className="min-w-0">
           <div className="font-serif text-[15px] text-ink">{goal.title}</div>
@@ -80,30 +81,37 @@ export default function GoalIntentionCard({ goal, halaqaName, isOwner, timezone,
               Day {Math.max(elapsed, 1)}
               {goal.target_days ? ` of ${goal.target_days}` : ""}
             </span>
+            {goal.reminder_time && (
+              <span className="text-[10px] text-soft">Reminder {goal.reminder_time}</span>
+            )}
           </div>
         </div>
 
-        {isOwner && (
+        {(canCheckIn || isOwner) && (
           <div className="flex flex-none items-start gap-1.5">
-            <button
-              type="button"
-              onClick={handleMark}
-              disabled={doneToday || marking}
-              className={
-                doneToday
-                  ? "cursor-default rounded border border-edge px-4 py-2 text-[11.5px] text-mute"
-                  : "rounded bg-accent px-4 py-2 text-[11.5px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
-              }
-            >
-              {marking ? "Marking…" : doneToday ? "Kept today" : "Mark today"}
-            </button>
-            <CardMenu
-              canEdit
-              canDelete
-              label="Goal options"
-              onEdit={() => onEdit?.(goal)}
-              onDelete={() => onDelete?.(goal)}
-            />
+            {canCheckIn && (
+              <button
+                type="button"
+                onClick={handleMark}
+                disabled={doneToday || marking}
+                className={
+                  doneToday
+                    ? "cursor-default rounded border border-edge px-4 py-2 text-[11.5px] text-mute"
+                    : "rounded bg-accent px-4 py-2 text-[11.5px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+                }
+              >
+                {marking ? "Marking…" : doneToday ? "Kept today" : "Mark today"}
+              </button>
+            )}
+            {isOwner && (
+              <CardMenu
+                canEdit
+                canDelete
+                label="Goal options"
+                onEdit={() => onEdit?.(goal)}
+                onDelete={() => onDelete?.(goal)}
+              />
+            )}
           </div>
         )}
       </div>

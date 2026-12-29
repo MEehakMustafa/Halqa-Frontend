@@ -90,7 +90,9 @@ export default function CreateHalaqaModal({ isOpen, onClose, onCreated }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-medium">Private</p>
-            <p className="text-xs text-text-muted">Private halaqas are invite-only</p>
+            <p className="text-xs text-text-muted">
+              Private circles ask the creator to approve before you join
+            </p>
           </div>
           <button
             type="button"

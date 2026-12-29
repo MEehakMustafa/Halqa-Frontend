@@ -62,9 +62,15 @@ export default function PostDetail() {
         const p = await getPost(id);
         setPost(p);
         setComments(p.comments); // oldest first from the API
-        const [mine, halaqa] = await Promise.all([getMyHalaqas(1, 50), getHalaqa(p.halaqa_id)]);
-        setIsMember(mine.some((h) => h.id === p.halaqa_id));
-        setHalaqaCreatedBy(halaqa.created_by);
+        if (p.halaqa_id != null) {
+          const [mine, halaqa] = await Promise.all([getMyHalaqas(1, 50), getHalaqa(p.halaqa_id)]);
+          setIsMember(mine.some((h) => h.id === p.halaqa_id));
+          setHalaqaCreatedBy(halaqa.created_by);
+        } else {
+          // standalone post: no halaqa, anyone signed in may comment
+          setIsMember(true);
+          setHalaqaCreatedBy(null);
+        }
       } catch (err) {
         if (err.response?.status === 404) setNotFound(true);
         else if (err.response?.status === 403) setForbidden(true);
@@ -104,7 +110,8 @@ export default function PostDetail() {
     try {
       if (deleteTarget.kind === "post") {
         await deletePost(post.id);
-        navigate(`/halaqas/${post.halaqa_id}`, { replace: true });
+        // standalone posts have no halaqa to return to — go to the profile
+        navigate(post.halaqa_id != null ? `/halaqas/${post.halaqa_id}` : "/profile", { replace: true });
         return;
       }
       await deleteComment(deleteTarget.comment.id);
@@ -161,12 +168,17 @@ export default function PostDetail() {
       <nav className="flex flex-wrap items-center gap-1.5 text-[11px] text-mute" aria-label="Breadcrumb">
         <Link to="/home" className="transition-colors hover:text-ink">Home</Link>
         <span aria-hidden="true">→</span>
-        <Link to={`/halaqas/${post.halaqa_id}`} className="transition-colors hover:text-ink">
-          {post.halaqa_name}
-        </Link>
+        {post.halaqa_id != null ? (
+          <Link to={`/halaqas/${post.halaqa_id}`} className="transition-colors hover:text-ink">
+            {post.halaqa_name}
+          </Link>
+        ) : (
+          <span className="text-soft">{post.is_private ? "Private post" : "Public post"}</span>
+        )}
         <span aria-hidden="true">→</span>
         <span className="text-soft">Post</span>
       </nav>
+
 
       <article className="panel p-[18px]">
         <header className="flex items-center gap-3">
@@ -222,10 +234,10 @@ export default function PostDetail() {
       </article>
 
       <Link
-        to={`/halaqas/${post.halaqa_id}`}
+        to={post.halaqa_id != null ? `/halaqas/${post.halaqa_id}` : "/home"}
         className="inline-block text-[12.5px] text-ink underline underline-offset-2 transition-colors hover:text-soft"
       >
-        Back to {post.halaqa_name}
+        {post.halaqa_id != null ? `Back to ${post.halaqa_name}` : "Back to the feed"}
       </Link>
 
       <section className="space-y-4">

@@ -19,6 +19,9 @@ import {
   leaveHalaqa,
   getHalaqaPosts,
   getHalaqaGoals,
+  getJoinRequests,
+  approveJoinRequest,
+  rejectJoinRequest,
 } from "../api/halaqas";
 import { getGoalStats } from "../api/goals";
 import { deletePost } from "../api/posts";
@@ -225,6 +228,75 @@ function GoalsTab({ halaqa }) {
   );
 }
 
+/* ── Join requests (creator only) ───────────────────────── */
+
+function JoinRequestsSection({ halaqa }) {
+  const user = useAuthStore((s) => s.user);
+  const isCreator = user != null && halaqa.created_by === user.id;
+  const [requests, setRequests] = useState([]);
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRequests(await getJoinRequests(halaqa.id));
+      setError(null);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
+  }, [halaqa.id]);
+
+  useEffect(() => {
+    if (isCreator && halaqa.is_private) load();
+  }, [isCreator, halaqa.is_private, load]);
+
+  if (!isCreator || !halaqa.is_private || (requests.length === 0 && !error)) return null;
+
+  async function decide(requestId, approve) {
+    setBusyId(requestId);
+    setError(null);
+    try {
+      if (approve) await approveJoinRequest(halaqa.id, requestId);
+      else await rejectJoinRequest(halaqa.id, requestId);
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="mb-6 max-w-[560px]">
+      <h2 className="seclabel">Requests to join</h2>
+      {error && <ErrorMessage message={error} />}
+      {requests.map((r) => (
+        <div key={r.id} className="flex items-center gap-3 border-b border-hair py-3">
+          <span className="font-serif text-[15px] text-ink">{r.name}</span>
+          <span className="ml-auto flex gap-2">
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={busyId === r.id}
+              onClick={() => decide(r.id, true)}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              disabled={busyId === r.id}
+              onClick={() => decide(r.id, false)}
+            >
+              Reject
+            </button>
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /* ── Page ───────────────────────────────────────────────── */
 
 export default function HalaqaDetail() {
@@ -236,6 +308,7 @@ export default function HalaqaDetail() {
   const [tab, setTab] = useState("posts");
   const [busy, setBusy] = useState(false);
   const [genderPromptOpen, setGenderPromptOpen] = useState(false);
+  const [requested, setRequested] = useState(false);
 
   // this page doesn't remount across /halaqas/:id navigations, so a lingering
   // "prayer" tab from a previous circle could leak into one with prayer_mode
@@ -260,14 +333,28 @@ export default function HalaqaDetail() {
   async function toggleMembership() {
     setBusy(true);
     try {
-      if (isMember) await leaveHalaqa(halaqa.id);
-      else await joinHalaqa(halaqa.id);
-      setIsMember(!isMember);
+      if (isMember) {
+        await leaveHalaqa(halaqa.id);
+        setIsMember(false);
+      } else if (halaqa.is_private) {
+        // private circle: create a request instead of joining immediately
+        const res = await joinHalaqa(halaqa.id);
+        if (res?.status === "requested") {
+          setRequested(true);
+        } else {
+          setIsMember(true);
+        }
+      } else {
+        await joinHalaqa(halaqa.id);
+        setIsMember(true);
+      }
       setHalaqa(await getHalaqa(id)); // refresh member_count
       setError(null);
     } catch (err) {
       if (!isMember && err.response?.data?.detail?.code === "GENDER_REQUIRED") {
         setGenderPromptOpen(true);
+      } else if (err.response?.status === 409 && halaqa.is_private) {
+        setRequested(true);
       } else {
         setError(apiErrorMessage(err));
       }
@@ -333,15 +420,20 @@ export default function HalaqaDetail() {
               </p>
             </div>
 
-            {isMember !== null && (
+            {isMember !== null && !requested && (
               <button
                 onClick={toggleMembership}
                 disabled={busy}
                 className="btn-ghost flex shrink-0 items-center gap-2"
               >
                 {busy && <LoadingSpinner size="sm" />}
-                {isMember ? "Leave" : "Join"}
+                {isMember ? "Leave" : halaqa.is_private ? "Request to join" : "Join"}
               </button>
+            )}
+            {requested && (
+              <span className="shrink-0 text-[11.5px] text-mute">
+                Request sent — waiting for the creator
+              </span>
             )}
           </div>
           {error && <div className="mt-3"><ErrorMessage message={error} /></div>}
@@ -370,6 +462,7 @@ export default function HalaqaDetail() {
       {tab === "posts" ? (
         <>
           {isMember && <QuestionCard halaqa={halaqa} />}
+          <JoinRequestsSection halaqa={halaqa} />
           <PostsTab halaqa={halaqa} isMember={isMember} />
         </>
       ) : tab === "prayer" ? (

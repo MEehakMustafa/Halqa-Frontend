@@ -29,7 +29,7 @@ export default function Goals() {
   }, []);
 
   useEffect(() => {
-    if (!user) return; // wait for /me so we can exclude our own goals
+    if (!user) return; // wait for /me so we know who "me" is
     (async () => {
       try {
         const mine = await getMyHalaqas(1, 50);
@@ -41,12 +41,15 @@ export default function Goals() {
             )
           )
         );
-        setTracked(perHalaqa.flat().filter((g) => g.user_id !== user.id));
+        // /goals/me now already includes shared halaqa goals the user
+        // participates in, so keep only ones it did not return
+        const myIds = new Set((myGoals ?? []).map((g) => g.id));
+        setTracked(perHalaqa.flat().filter((g) => !myIds.has(g.id)));
       } catch (err) {
         setTrackedError(apiErrorMessage(err));
       }
     })();
-  }, [user]);
+  }, [user, myGoals]);
 
   const halaqaNames = useMemo(
     () => Object.fromEntries(halaqas.map((h) => [h.id, h.name])),
@@ -99,7 +102,8 @@ export default function Goals() {
             <GoalIntentionCard
               key={goal.id}
               goal={goal}
-              isOwner
+              isOwner={goal.user_id === user?.id}
+              canCheckIn
               halaqaName={halaqaNames[goal.halaqa_id]}
               timezone={user?.timezone}
               onEdit={(g) => setModalGoal(g)}
@@ -122,6 +126,7 @@ export default function Goals() {
                 key={goal.id}
                 goal={goal}
                 isOwner={false}
+                canCheckIn={false}
                 halaqaName={goal.halaqaName}
                 timezone={user?.timezone}
               />

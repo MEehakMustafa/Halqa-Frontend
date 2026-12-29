@@ -8,7 +8,7 @@ import { apiErrorMessage } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 
 export default function Register() {
-  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", gender: "" });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const register = useAuthStore((s) => s.register);
@@ -17,14 +17,23 @@ export default function Register() {
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const mismatch = form.confirm && form.password !== form.confirm;
   const canSubmit =
-    form.name && form.email && form.password.length >= 8 && form.password === form.confirm;
+    form.name &&
+    form.email &&
+    form.gender &&
+    form.password.length >= 8 &&
+    form.password === form.confirm;
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      await register({ name: form.name, email: form.email, password: form.password });
+      await register({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        gender: form.gender,
+      });
       navigate("/home");
     } catch (err) {
       setError(apiErrorMessage(err));
@@ -61,6 +70,31 @@ export default function Register() {
             autoComplete="email"
             required
           />
+        </div>
+        <div>
+          <span className="fieldlabel">Gender</span>
+          <div className="mt-1 flex gap-2" role="group" aria-label="Gender">
+            {/** Mandatory at signup — used to gate gendered circles. */}
+            {[
+              { value: "male", label: "Male" },
+              { value: "female", label: "Female" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setForm({ ...form, gender: opt.value })}
+                aria-pressed={form.gender === opt.value}
+                className={`field flex-1 text-center ${
+                  form.gender === opt.value
+                    ? "border-ink text-ink"
+                    : "text-mute"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] text-mute">Required to join circles.</p>
         </div>
         <div>
           <label htmlFor="password" className="fieldlabel">Password</label>

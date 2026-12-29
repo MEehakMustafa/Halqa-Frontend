@@ -11,6 +11,7 @@ export default function GoalModal({ isOpen, onClose, onSaved, goal, halaqas }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [targetDays, setTargetDays] = useState("");
+  const [reminderTime, setReminderTime] = useState("");
   const [halaqaId, setHalaqaId] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [error, setError] = useState(null);
@@ -21,6 +22,7 @@ export default function GoalModal({ isOpen, onClose, onSaved, goal, halaqas }) {
     setTitle(goal?.title ?? "");
     setDescription(goal?.description ?? "");
     setTargetDays(goal?.target_days != null ? String(goal.target_days) : "");
+    setReminderTime(goal?.reminder_time ?? "");
     setHalaqaId(goal?.halaqa_id != null ? String(goal.halaqa_id) : "");
     setIsPrivate(goal?.is_private ?? false);
     setError(null);
@@ -34,6 +36,7 @@ export default function GoalModal({ isOpen, onClose, onSaved, goal, halaqas }) {
       title: title.trim(),
       description: description.trim() || null,
       target_days: targetDays ? Number(targetDays) : null,
+      reminder_time: reminderTime || null,
       halaqa_id: halaqaId ? Number(halaqaId) : null,
       is_private: halaqaId ? isPrivate : false,
     };
@@ -89,6 +92,22 @@ export default function GoalModal({ isOpen, onClose, onSaved, goal, halaqas }) {
             value={targetDays}
             onChange={(e) => setTargetDays(e.target.value)}
           />
+        </div>
+
+        <div>
+          <label htmlFor="goal-reminder" className="label">Daily reminder</label>
+          <input
+            id="goal-reminder"
+            type="time"
+            className="input"
+            value={reminderTime}
+            onChange={(e) => setReminderTime(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-text-muted">
+            Optional. One nudge a day at this time, in your own timezone.
+            {halaqaId && !isPrivate ? " Everyone in the circle gets it at this time on their own clock." : ""}
+            {reminderTime ? " Clear the field to turn it off." : ""}
+          </p>
         </div>
 
         <div>

@@ -4,7 +4,11 @@ import PrayerTimesCard from "../components/prayer/PrayerTimesCard";
 import RosterRow from "../components/prayer/RosterRow";
 import ErrorMessage from "../components/common/ErrorMessage";
 import LoadingSpinner from "../components/common/LoadingSpinner";
+import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
+import PostCard from "../components/posts/PostCard";
+import StandaloneComposer from "../components/posts/StandaloneComposer";
 import { getMyHalaqas } from "../api/halaqas";
+import { getMyPosts, deletePost } from "../api/posts";
 import { updateMe } from "../api/auth";
 import { apiErrorMessage } from "../api/client";
 import { useAuthStore } from "../store/authStore";
@@ -106,11 +110,16 @@ function EditProfileForm({ onDone }) {
 export default function Profile() {
   const user = useAuthStore((s) => s.user);
   const [halaqas, setHalaqas] = useState(null);
+  const [myPosts, setMyPosts] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     getMyHalaqas(1, 50).then(setHalaqas).catch((err) => setError(apiErrorMessage(err)));
+    getMyPosts(1, 50).then(setMyPosts).catch((err) => setError(apiErrorMessage(err)));
   }, []);
 
   const memberSince = user?.created_at
@@ -190,6 +199,50 @@ export default function Profile() {
             </Link>
           ))}
         </div>
+
+        <h2 className="seclabel">My posts</h2>
+        <div className="max-w-[560px] space-y-4">
+          <StandaloneComposer onPosted={(post) => setMyPosts((ps) => [post, ...(ps ?? [])])} />
+          {myPosts?.length === 0 && (
+            <p className="rounded-sharp border border-dashed border-edge p-[34px] text-center text-[13px] text-mute">
+              Nothing you've written yet. Public posts appear in the feed on Home; private
+              ones stay here.
+            </p>
+          )}
+          {myPosts?.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              showHalaqa={false}
+              canEdit
+              canDelete
+              onUpdated={(p) => setMyPosts((ps) => ps.map((x) => (x.id === p.id ? p : x)))}
+              onDelete={(p) => { setDeleteError(null); setDeleteTarget(p); }}
+            />
+          ))}
+        </div>
+
+        <ConfirmDeleteModal
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            setDeleteError(null);
+            try {
+              await deletePost(deleteTarget.id);
+              setMyPosts((ps) => ps.filter((p) => p.id !== deleteTarget.id));
+              setDeleteTarget(null);
+            } catch (err) {
+              setDeleteError(apiErrorMessage(err));
+            } finally {
+              setDeleting(false);
+            }
+          }}
+          title="Delete post"
+          message="Delete this post? Its comments will be removed too."
+          deleting={deleting}
+          error={deleteError}
+        />
       </div>
     </div>
   );

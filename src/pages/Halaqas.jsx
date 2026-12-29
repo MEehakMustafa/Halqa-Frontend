@@ -19,6 +19,7 @@ export default function Halaqas() {
   const [error, setError] = useState(null);
   const [genderPromptTarget, setGenderPromptTarget] = useState(null);
   const [joiningId, setJoiningId] = useState(null);
+  const [requestedIds, setRequestedIds] = useState(() => new Set());
 
   useEffect(() => {
     (async () => {
@@ -47,12 +48,21 @@ export default function Halaqas() {
   async function handleJoin(halaqa) {
     setJoiningId(halaqa.id);
     try {
-      await joinHalaqa(halaqa.id);
-      setMine((m) => [{ ...halaqa, member_count: halaqa.member_count + 1 }, ...m]);
+      const res = await joinHalaqa(halaqa.id);
+      if (res?.status === "requested") {
+        // private circle: a join-request was created, membership isn't granted yet
+        setRequestedIds((ids) => new Set(ids).add(halaqa.id));
+      } else {
+        setMine((m) => [{ ...halaqa, member_count: halaqa.member_count + 1 }, ...m]);
+      }
       setError(null);
     } catch (err) {
       if (err.response?.data?.detail?.code === "GENDER_REQUIRED") {
         setGenderPromptTarget(halaqa);
+      } else if (err.response?.status === 409 && halaqa.is_private) {
+        // request already pending / previously rejected — reflect the state
+        // instead of surfacing a raw conflict message
+        setRequestedIds((ids) => new Set(ids).add(halaqa.id));
       } else {
         setError(apiErrorMessage(err));
       }
@@ -127,6 +137,7 @@ export default function Halaqas() {
                   isMember={false}
                   onJoin={handleJoin}
                   joining={joiningId === h.id}
+                  requested={requestedIds.has(h.id)}
                 />
               ))
             )}

@@ -4,9 +4,45 @@ import Avatar from "../common/Avatar";
 import CardMenu from "../common/CardMenu";
 import ErrorMessage from "../common/ErrorMessage";
 import LoadingSpinner from "../common/LoadingSpinner";
-import { updatePost } from "../../api/posts";
+import { updatePost, likePost, unlikePost } from "../../api/posts";
 import { apiErrorMessage } from "../../api/client";
 import { timeAgo } from "../../utils/time";
+
+/** A heart for "I liked this" — a gesture, not a metric. No number is ever
+ * rendered next to it (the API doesn't send one). */
+function LikeButton({ post, onUpdated }) {
+  const [busy, setBusy] = useState(false);
+  const liked = Boolean(post.liked_by_me);
+
+  async function toggle() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const updated = liked ? await unlikePost(post.id) : await likePost(post.id);
+      onUpdated?.(updated);
+    } catch {
+      // a failed like is not worth an error banner — the heart simply stays put
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={liked}
+      aria-label={liked ? "Unlike" : "Like"}
+      title={liked ? "Unlike" : "Like"}
+      className={`text-[15px] leading-none transition-colors disabled:opacity-60 ${
+        liked ? "text-ink" : "text-mute hover:text-soft"
+      }`}
+    >
+      {liked ? "♥" : "♡"}
+    </button>
+  );
+}
 
 export default function PostCard({
   post,
@@ -51,7 +87,9 @@ export default function PostCard({
         <div className="min-w-0 flex-1">
           <p className="truncate font-serif text-sm text-ink">{post.author_name}</p>
           <p className="truncate text-[11px] text-mute">
-            {showHalaqa ? `${post.halaqa_name} · ` : ""}{timeAgo(post.created_at)}
+            {post.is_private ? "Private · " : ""}
+            {showHalaqa && post.halaqa_name ? `${post.halaqa_name} · ` : ""}
+            {timeAgo(post.created_at)}
             {post.edited_at ? " · edited" : ""}
           </p>
         </div>
@@ -110,8 +148,11 @@ export default function PostCard({
       )}
 
       <footer className="mt-4 flex items-center justify-between text-[12.5px] text-mute">
-        <span>
-          {post.comment_count} comment{post.comment_count === 1 ? "" : "s"}
+        <span className="flex items-center gap-3">
+          <LikeButton post={post} onUpdated={onUpdated} />
+          <span>
+            {post.comment_count} comment{post.comment_count === 1 ? "" : "s"}
+          </span>
         </span>
         <Link
           to={`/posts/${post.id}`}

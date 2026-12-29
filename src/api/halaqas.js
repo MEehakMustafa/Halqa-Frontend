@@ -25,6 +25,22 @@ export async function joinHalaqa(id) {
   return data;
 }
 
+/** Pending join requests for a private halaqa (creator only). */
+export async function getJoinRequests(id) {
+  const { data } = await client.get(`/halaqas/${id}/join-requests`);
+  return data;
+}
+
+export async function approveJoinRequest(halaqaId, requestId) {
+  const { data } = await client.post(`/halaqas/${halaqaId}/join-requests/${requestId}/approve`);
+  return data;
+}
+
+export async function rejectJoinRequest(halaqaId, requestId) {
+  const { data } = await client.post(`/halaqas/${halaqaId}/join-requests/${requestId}/reject`);
+  return data;
+}
+
 export async function leaveHalaqa(id) {
   const { data } = await client.delete(`/halaqas/${id}/leave`);
   return data;

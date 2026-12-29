@@ -5,6 +5,34 @@ export async function getFeed(page = 1, limit = 20) {
   return data;
 }
 
+/** Global public feed: standalone public posts, newest first. */
+export async function getPublicFeed(page = 1, limit = 20) {
+  const { data } = await client.get("/posts", { params: { page, limit } });
+  return data;
+}
+
+/** My standalone posts (public + private) — shown on the Profile page. */
+export async function getMyPosts(page = 1, limit = 20) {
+  const { data } = await client.get("/posts/mine", { params: { page, limit } });
+  return data;
+}
+
+export async function createStandalonePost({ content, private: isPrivate = false }) {
+  const { data } = await client.post("/posts", { content, private: isPrivate });
+  return data;
+}
+
+/** Likes are a gesture, not a metric — no count is returned, only liked_by_me. */
+export async function likePost(id) {
+  const { data } = await client.post(`/posts/${id}/like`);
+  return data;
+}
+
+export async function unlikePost(id) {
+  const { data } = await client.delete(`/posts/${id}/like`);
+  return data;
+}
+
 export async function getPost(id) {
   const { data } = await client.get(`/posts/${id}`);
   return data;

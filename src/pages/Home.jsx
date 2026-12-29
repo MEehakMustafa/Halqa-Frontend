@@ -3,7 +3,12 @@ import { Link } from "react-router-dom";
 import PrayerTimeStrip from "../components/prayer/PrayerTimeStrip";
 import PrayerCircleDay from "../components/prayer/PrayerCircleDay";
 import ErrorMessage from "../components/common/ErrorMessage";
+import EmptyState from "../components/common/EmptyState";
+import PostCard from "../components/posts/PostCard";
+import StandaloneComposer from "../components/posts/StandaloneComposer";
+import ConfirmDeleteModal from "../components/common/ConfirmDeleteModal";
 import { getMyHalaqas } from "../api/halaqas";
+import { getPublicFeed, deletePost } from "../api/posts";
 import { getPrayerDayState, getMyPrayerTimes } from "../api/prayer";
 import { apiErrorMessage } from "../api/client";
 import { circleNeedsYou, circlePrayers, isSinglePrayerMode } from "../utils/prayer";
@@ -32,6 +37,11 @@ export default function Home() {
   const [circles, setCircles] = useState(null); // null = first load in flight
   const [times, setTimes] = useState(null);
   const [needsLocation, setNeedsLocation] = useState(false);
+  const [feed, setFeed] = useState(null);
+  const [feedError, setFeedError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const [error, setError] = useState(null);
 
   const loadCircles = useCallback(async () => {
@@ -52,6 +62,12 @@ export default function Home() {
   useEffect(() => {
     loadCircles();
   }, [loadCircles]);
+
+  useEffect(() => {
+    getPublicFeed(1, 20)
+      .then(setFeed)
+      .catch((err) => setFeedError(apiErrorMessage(err)));
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -134,6 +150,57 @@ export default function Home() {
             </div>
           ))}
         </div>
+
+        {/* ── Global public feed ─────────────────────────────────────────
+            Standalone public posts (not tied to any halaqa). Private ones
+            live on the Profile page instead. */}
+        <section className="mt-10 max-w-[560px]">
+          <h2 className="seclabel">Public feed</h2>
+          <StandaloneComposer
+            onPosted={(post) => {
+              setFeed((f) => [post, ...(f ?? [])]);
+            }}
+          />
+          {feedError && <ErrorMessage message={feedError} />}
+          {feed?.length === 0 && (
+            <EmptyState message="Nothing public yet. Share a reflection above." />
+          )}
+          <div className="mt-4 space-y-4">
+            {feed?.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                showHalaqa={false}
+                canEdit={user?.id === post.author_id}
+                canDelete={user?.id === post.author_id}
+                onUpdated={(p) => setFeed((f) => f.map((x) => (x.id === p.id ? p : x)))}
+                onDelete={(p) => { setDeleteError(null); setDeleteTarget(p); }}
+              />
+            ))}
+          </div>
+        </section>
+
+        <ConfirmDeleteModal
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            setDeleteError(null);
+            try {
+              await deletePost(deleteTarget.id);
+              setFeed((f) => f.filter((p) => p.id !== deleteTarget.id));
+              setDeleteTarget(null);
+            } catch (err) {
+              setDeleteError(apiErrorMessage(err));
+            } finally {
+              setDeleting(false);
+            }
+          }}
+          title="Delete post"
+          message="Delete this post? Its comments will be removed too."
+          deleting={deleting}
+          error={deleteError}
+        />
       </div>
     </div>
   );

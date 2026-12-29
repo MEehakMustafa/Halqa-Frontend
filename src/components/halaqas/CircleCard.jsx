@@ -18,7 +18,7 @@ function modeBadge(prayerMode) {
   return "All five";
 }
 
-export default function CircleCard({ halaqa, isMember, onJoin, joining }) {
+export default function CircleCard({ halaqa, isMember, onJoin, joining, requested }) {
   const mode = modeBadge(halaqa.prayer_mode);
   const badge = [mode, halaqa.is_private ? "private" : "public"].filter(Boolean).join(" · ");
 
@@ -43,6 +43,8 @@ export default function CircleCard({ halaqa, isMember, onJoin, joining }) {
           <Link to={`/halaqas/${halaqa.id}`} className="btn-ghost">
             Open
           </Link>
+        ) : requested ? (
+          <span className="text-[11.5px] text-mute">Request sent — waiting for the creator</span>
         ) : (
           <button
             type="button"
@@ -50,7 +52,7 @@ export default function CircleCard({ halaqa, isMember, onJoin, joining }) {
             onClick={() => onJoin(halaqa)}
             disabled={joining}
           >
-            {joining ? "Joining…" : "Join"}
+            {joining ? "Requesting…" : halaqa.is_private ? "Request to join" : "Join"}
           </button>
         )}
       </div>
